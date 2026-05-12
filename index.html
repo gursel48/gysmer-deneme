@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GYS Deneme Sınavları</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 80px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .menu-container, .quiz-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      width: 100%;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .menu-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: left;
+      cursor: pointer;
+      background: linear-gradient(135deg, #007bff, #0056b3);
+      color: white;
+    }
+
+    .menu-btn.locked {
+      background: linear-gradient(135deg, #6c757d, #495057);
+      cursor: not-allowed;
+      order: 999;
+      opacity: 0.85;
+    }
+
+    .wrong-menu-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: left;
+      cursor: pointer;
+      background: linear-gradient(135deg, #dc3545, #a71d2a);
+      color: white;
+      order: 9999;
+      animation: wrongBlink 10s infinite;
+    }
+
+    @keyframes wrongBlink {
+      0%, 45% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 rgba(220,53,69,0);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(1.02);
+        box-shadow: 0 0 18px rgba(220,53,69,0.45);
+      }
+      55%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 rgba(220,53,69,0);
+      }
+    }
+
+    .quiz-container {
+      display: none;
+      position: relative;
+      padding-top: 85px;
+      min-height: 100vh;
+    }
+
+    .progress-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 6px;
+      background: #28a745;
+      transition: 0.3s;
+      width: 0%;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .main-menu-btn {
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: calc(1rem + 4pt);
+      color: #333;
+      padding: 5px 0;
+    }
+
+    .header-info {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-right: 110px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .header-subject {
+      font-weight: normal;
+      color: #777;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .retry-badge {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffe69c;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .question-title {
+      margin-top: 0;
+      margin-bottom: 16px;
+      line-height: 1.45;
+      font-size: 1.2rem;
+      color: #222;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 16px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      border: 2px solid #e9ecef;
+      background: #f8f9fa;
+      text-align: left;
+      cursor: pointer;
+      font-size: 1.05rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+      position: relative;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      background: #d4edda !important;
+      border-color: #28a745 !important;
+      color: #155724 !important;
+      font-weight: bold;
+    }
+
+    .option-btn.wrong {
+      background: #f8d7da !important;
+      border-color: #dc3545 !important;
+      color: #721c24 !important;
+      font-weight: bold;
+    }
+
+    .tick {
+      display: inline-block;
+      margin-left: 10px;
+      color: #1f9d45;
+      font-weight: bold;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+
+    .tick.show {
+      animation: popTick 0.45s ease forwards;
+    }
+
+    @keyframes popTick {
+      0%   { opacity: 0; transform: scale(0.4); }
+      60%  { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .explanation {
+      display: none;
+      margin-top: 20px;
+      padding: 15px;
+      background: #eaf2f8;
+      border-left: 5px solid #2980b9;
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+
+    .nav-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 18px;
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .next-btn { background: #007bff; }
+    .prev-btn {
+      background: #e9ecef;
+      color: #dc3545 !important;
+      border: 1px solid #ddd;
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+      color: #666;
+      font-weight: bold;
+      font-size: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .disclaimer-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fdfdfd;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      color: #888;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .disclaimer-title {
+      display: block;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+    }
+
+    .source-tag {
+      position: fixed;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.05);
+      color: #777;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      z-index: 9999;
+    }
+
+    .reset-set-btn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: #ffc107;
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.8rem;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    @media (max-width: 480px) {
+      .quiz-container {
+        padding-top: 110px;
+      }
+
+      .header-info {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        padding-right: 104px;
+        align-items: flex-start;
+      }
+
+      .header-left {
+        display: block;
+        padding-right: 6px;
+      }
+
+      .main-menu-btn {
+        display: block;
+        font-size: 0.95rem;
+        padding: 0;
+        margin-bottom: 6px;
+      }
+
+      .header-subject {
+        display: block;
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.3;
+        max-width: 100%;
+      }
+
+      .question-title {
+        font-size: 1.05rem;
+      }
+
+      .option-btn {
+        font-size: 1rem;
+        padding: 14px;
+      }
+
+      .reset-set-btn {
+        top: 12px;
+        right: 12px;
+        font-size: 0.75rem;
+        padding: 7px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="menuContainer" class="menu-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+      <h1 id="mainTitle" style="margin:0;">GYS Deneme Sınavları</h1>
+      <button onclick="clearAllStatistics()" style="background:#dc3545; color:white; border:none; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:0.75rem;">
+        Verileri Sıfırla
+      </button>
+<button onclick="shuffleAllQuestions()" style="background:#28a745;color:white;border:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:0.75rem;">Soruları Karıştır</button>
+
+    </div>
+
+    <div id="menuGrid" class="menu-grid"></div>
+
+    <div class="disclaimer-box">
+      <span class="disclaimer-title">⚠️ Önemli Uyarı</span>
+      Bu sistemde yer alan içerikler yalnızca eğitim amaçlıdır. İçeriklerin kullanımından doğabilecek doğrudan veya dolaylı hiçbir sorumluluk kabul edilmez. Tüm kullanım sorumluluğu kullanıcıya aittir.
+    </div>
+  </div>
+
+  <div id="quizContainer" class="quiz-container">
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="header-info">
+      <div class="header-left">
+        <button onclick="showMenu()" class="main-menu-btn">☰ Ana Menü</button>
+        <span id="headerSubject" class="header-subject"></span>
+      </div>
+    </div>
+
+    <button onclick="resetCurrentSet()" class="reset-set-btn">Seti Sıfırla</button>
+
+    <div id="retryBadge" class="retry-badge">Yalnış cevaplanan soru</div>
+    <h2 id="questionText" class="question-title">...</h2>
+
+    <div id="optionsArea"></div>
+
+    <div class="quiz-footer">
+      <div id="footerLeft">Kalan: 0</div>
+      <div id="footerRight">0 / 0</div>
+    </div>
+
+    <div id="explanationArea" class="explanation"></div>
+
+    <div class="nav-controls">
+      <button id="prevBtn" class="nav-btn prev-btn" onclick="goBack()" style="visibility:hidden;">❮ Önceki</button>
+      <button id="nextBtn" class="nav-btn next-btn" onclick="goForward()" style="visibility:hidden;">Yeni Soru ❯</button>
+    </div>
+  </div>
+</div>
+
+<div class="source-tag" id="sourceTag">Kaynak: yapayzeka/ balik_besleme_ve_yem_teknolojisi_versiyon_1</div>
+
+<script>
+  const BASE_SUBJECT = "GYS Deneme Sınavları";
+  const VERSION_NUMBER = 1;
+
+  function buildVersionName(base, version) {
+    return `${base} Versiyon ${version}`;
+  }
+
+  function buildVersionSlug(base, version) {
+    return `${base.toLowerCase().replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")}_versiyon_${version}`;
+  }
+
+  const CURRENT_SUBJECT = BASE_SUBJECT;
+  const VERSION_SLUG = buildVersionSlug(BASE_SUBJECT, VERSION_NUMBER);
+  const SOURCE_TEXT = `Kaynak: GYS Deneme Sınavları 1-2-3 + GYS Akademi 50 soru cevaplı havuz`;
+  const QUESTIONS_PER_SET = 30;
+
+  const questions = [
+  {
+    "q": "I-Küçükler\nII-Yaşlılar\nIII-Kadınlar\nIV-Bedeni ve Ruhi Yetersizliği Olanlar\n\nT.C. Anayasası’na göre yukarıdakilerden hangisi ya da hangileri çalışma şartları bakımından korunurlar?",
+    "o": [
+      "I-II-IV",
+      "I-III-IV",
+      "I-II-III",
+      "II-III-IV"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-III-IV"
+  },
+  {
+    "q": "T.C. Anayasası’na göre aşağıdakilerden hangisi Cumhurbaşkanının görev ve yetkilerinden değildir?",
+    "o": [
+      "Kanunların, Cumhurbaşkanlığı kararnamelerinin ve Türkiye Büyük Millet Meclisi İçtüzüğünün Anayasaya şekil ve esas bakımlarından uygunluğunu denetler",
+      "Türkiye Büyük Millet Meclisi adına Türk Silahlı Kuvvetlerinin Başkomutanlığını temsil eder.",
+      "Sürekli hastalık, sakatlık ve kocama sebebiyle kişilerin cezalarını hafifletir veya kaldırır.",
+      "Türk Silahlı Kuvvetlerinin kullanılmasına karar verir."
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Kanunların, Cumhurbaşkanlığı kararnamelerinin ve TBMM İçtüzüğünün Anayasaya uygunluğunu denetlemek Anayasa Mahkemesinin görevidir."
+  },
+  {
+    "q": "T.C. Anayasası’na göre yargı yetkisi aşağıdakilerden hangisi tarafından kullanılır?",
+    "o": [
+      "Türkiye Büyük Millet Meclisince",
+      "Cumhurbaşkanınca",
+      "İçişleri Bakanınca",
+      "Bağımsız ve tarafsız mahkemelerce"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Bağımsız ve tarafsız mahkemelerce"
+  },
+  {
+    "q": "T.C. Anayasası’na göre Cumhurbaşkanı hakkında soruşturma açılmasına karar verilmesi halinde, Meclisteki siyasi partilerin, güçleri oranında komisyona verebilecekleri üye sayısının üç katı olarak gösterecekleri adaylar arasından her siyasi parti için ayrı ayrı ad çekme suretiyle kurulacak kaç kişilik bir komisyon tarafından soruşturma yapılır?",
+    "o": [
+      "dokuz kişilik",
+      "onüç kişilik",
+      "onbeş kişilik",
+      "onyedi kişilik"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — onbeş kişilik"
+  },
+  {
+    "q": "T.C. Anayasası’na göre meclis çalışmalarına özürsüz veya izinsiz olarak bir ay içerisinde toplam beş birleşim günü katılmayan milletvekilinin milletvekilliğinin düşmesine, durumun Meclis Başkanlık Divanınca tespit edilmesi üzerine Genel Kurulca üye tamsayısının ne kadar oyuyla karar verilebilir?",
+    "o": [
+      "Üçte ikisi",
+      "Beşte üçü",
+      "Beşte ikisi",
+      "Salt çoğunluk"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Salt çoğunluk"
+  },
+  {
+    "q": "I-Tarım ve Orman Uzmanı\nII-Tarım ve Orman Uzman Yardımcısı\nIII-Gelir Uzmanı\nIV-Gelir Uzman Yardımcısı\n\n1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre Bakanlıkta 657 sayılı Kanunun ek 41 inci maddesine göre yukarıdakilerden hangileri istihdam edilebilir?",
+    "o": [
+      "I-II-III-IV",
+      "I-III",
+      "I-II-III",
+      "I-II"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — I-II"
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre aşağıdakilerden hangisi Tarım Reformu Genel Müdürlüğünün görev ve yetkilerindendir?",
+    "o": [
+      "Entegre idare ve kontrol sistemini işletmek.",
+      "Çeşit ve ırk geliştirmek, tescil ettirmek ve bunların nüve materyallerini üretmek.",
+      "Yerli gen kaynaklarını korumak ve geliştirmek, gen kaynaklarına erişim ve bunların yararının paylaşımını sağlamak; yetkilendirme, izleme ve denetleme çalışmalarını yapmak.",
+      "İnsan sağlığını ve ekolojik dengeyi gözeterek yeni üretim şekilleri belirlemek, bunları desteklemek, yaygınlaştırmak ve görev alanına giren faaliyetler sonucu ortaya çıkabilecek kirliliğin önlenmesine yönelik ilgili kurumlarla koordinasyonu sağlamak."
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Entegre idare ve kontrol sistemini işletmek."
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre aşağıdakilerden hangisi Bilgi İşlem Dairesi Başkanlığının görev ve yetkilerinden değildir?",
+    "o": [
+      "Bakanlığın bilgi işlem hizmetlerini yürütmek.",
+      "Bakanlığın internet sayfaları, elektronik imza ve elektronik belge uygulamaları ile ilgili teknik çalışmaları yapmak.",
+      "Bakanlık projelerinin Bakanlık bilişim altyapısına uygun olarak tasarlanmasını ve uygulanmasını sağlamak, teknolojik gelişmeleri takip etmek, bilgi güvenliği ve güvenilirliği konusunun gerektirdiği önlemleri almak, politikaları ve ilkeleri belirlemek, kamu bilişim standartlarına uygun çözümler üretmek.",
+      "Hayvancılıkla ilgili bilgi sistemi oluşturmak."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Hayvancılıkla ilgili bilgi sistemi oluşturmak."
+  },
+  {
+    "q": "I- Kişisel Verileri Koruma Kurumu Başkanı\nII-Türkiye Odalar ve Borsalar Birliği Başkanı\nIII-Türk Akreditasyon Kurumu Başkanı\nIV-Türkiye Belediyeler Birliği Başkanı\nV-Özelleştirme İdaresi Başkanı\n\n1 nolu Cumhurbaşkanlığı Kararnamesine göre yukarıdakilerden hangileri Ulusal Su Kurulunda yer alır?",
+    "o": [
+      "I-II-III",
+      "II-IV",
+      "II-III-IV",
+      "I-II-III-IV-V"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — II-IV"
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre \"güvenilir gıda ve yem arzını sağlamak, bu amaçla politikaların oluşturulması amacıyla çalışmalar yapmak ve uygulamayı denetlemek\" aşağıdaki hizmet birimlerinden hangisinin görev ve yetkilerindendir?",
+    "o": [
+      "Tarım Reformu Genel Müdürlüğü",
+      "Tarımsal Araştırmalar ve Politikalar Genel Müdürlüğü",
+      "Gıda ve Kontrol Genel Müdürlüğü",
+      "Rehberlik ve Teftiş Başkanlığı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Gıda ve Kontrol Genel Müdürlüğü"
+  },
+  {
+    "q": "Kadın memurlara; tabip raporunda belirtilmesi hâlinde hamileliğin ………… haftasından önce ve her hâlde hamileliğin ………… haftasından itibaren ve doğumdan sonraki …… yıl süreyle gece nöbeti ve gece vardiyası görevi verilemez.\n\n657 sayılı Devlet Memurları Kanunu’na göre yukarıdaki boşluklara aşağıdakilerden hangisi getirilmelidir?",
+    "o": [
+      "24-24-1",
+      "24-16-1",
+      "24-24-2",
+      "24-16-2"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — 24-24-2"
+  },
+  {
+    "q": "657 sayılı Devlet memurları kanununa göre “diplomatik statüsünden yararlanmak suretiyle yurt dışında, haklı bir sebep göstermeksizin ödeme kabiliyetinin üstünde borçlanmak ve borçlarını ödemedeki tutum ve davranışlarıyla Devlet itibarını zedelemek veya zorunlu bir sebebe dayanmaksızın borcunu ödemeden yurda dönmek” aşağıdaki disiplin cezalarından hangisini gerektirir?",
+    "o": [
+      "Uyarma",
+      "Kınama",
+      "Aylıktan kesme",
+      "Kademe ilerlemesinin durdurulması"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Aylıktan kesme"
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre disiplin cezalarına itiraz mercileri, itiraz dilekçesi ile karar ve eklerinin kendilerine intikalinden itibaren Disiplin Kurulu hangi süre içinde kararlarını vermek zorundadır?",
+    "o": [
+      "Yedi gün",
+      "Onbeş gün",
+      "Otuz gün",
+      "Üç ay"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Otuz gün"
+  },
+  {
+    "q": "4982 sayılı Bilgi Edine Hakkı Kanunu'na göre Bilgi Edinme Değerlendirme Kurulunun sekretarya işlerini aşağıdakilerden hangisi yapar?",
+    "o": [
+      "Aile, Çalışma ve Sosyal Hizmetler Bakanlığı",
+      "Adalet Bakanlığı",
+      "İçişleri Bakanlığı",
+      "Cumhurbaşkanlığı"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Adalet Bakanlığı"
+  },
+  {
+    "q": "Bilgi Edinme Kanunu’na göre bilgi edinme değerlendirme kurulunu ifade eden tanım aşağıdakilerden hangisidir?",
+    "o": [
+      "Kurum ve kuruluşlar",
+      "Belge",
+      "Kurul",
+      "Bilgi ve belgeye erişim"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Kurul"
+  },
+  {
+    "q": "4982 Bilgi Edinme Hakkı Kanununa göre aşağıdakilerden hangisi Bilgi Edinme Değerlendirme Kuruluna seçilebilecek üyelerden değildir?",
+    "o": [
+      "Danıştay üyesi",
+      "Profesör veya Doçent ünvanına sahip anayasa hukukçuları",
+      "Vergi Mütettişi",
+      "Yargıtay üyesi"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Vergi Müfettişi"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre aidiyet zincirini aşağıdakilerden hangisi ifade eder?",
+    "o": [
+      "EBYS içerisinde e-Yazışma Teknik Rehberi'ne uygun olarak güvenli elektronik imza ile imzalanmış belgelerin hazırlandığı, kayıt altına alındığı, saklandığı ve gönderildiği ortamı",
+      "Herhangi bir bireysel işlemin, kurumsal fonksiyonun veya kurumsal işlemin yerine getirilmesi için alınmış ya da idare tarafından hazırlanmış; içerik, ilişki ve formatı ile ait olduğu fonksiyon veya işlem için delil teşkil ederek aidiyet zincirini muhafaza eden, güvenli elektronik imza ya da el yazısıyla imzalanmış ve kayıt altına alınmış her türlü bilgiyi",
+      "Güvenli elektronik imza kullanılmayan durumlarda paraf yerine geçecek kaydın elektronik ortamda alınmasını",
+      "Belgenin hazırlanmasından tasfiyesine kadar olan sürecini"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Belgenin hazırlanmasından tasfiyesine kadar olan süreci"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre münhasıran imza sahibine bağlı olan, sadece imza sahibinin tasarrufunda bulunan güvenli elektronik imza oluşturma aracı ile oluşturulan, nitelikli elektronik sertifikaya dayanarak imza sahibinin kimliğinin ve imzalanmış elektronik veride sonradan herhangi bir değişiklik yapılıp yapılmadığının tespitini sağlayan elektronik imzayı ifade eden tanım aşağıdakilerden hangisidir?",
+    "o": [
+      "Zaman damgası",
+      "Arşiv imza",
+      "Güvenli elektronik imza",
+      "Mali mühür"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Güvenli elektronik imza"
+  },
+  {
+    "q": "I-İlgide, ilgi tutulan belgeyi gönderen idarenin adı ile belgenin tarihi ve sayısı belirtilir. Ancak ilgi tutulan belgenin, muhatap idarenin daha önce gönderdiği bir belge veya muhatap idareye daha önce gönderilen bir belge olması durumunda idare adı belirtilmez.\nII-İlgide, \"… tarihli ve … sayılı …\" ibaresi kullanılır ve ilginin sonuna virgül (,) işareti konulur.\nIII-İlgide belirtilen belge, gerçek kişiden geliyorsa ilgi bölümü \"…'ın … tarihli başvurusu/dilekçesi\" biçiminde yazılır.\n\nResmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre ilgi ile ilgili olarak yukarıdaki bilgilerden hangisi ya da hangileri yanlıştır?",
+    "o": [
+      "Yalnız II",
+      "I-II",
+      "Yalnız I",
+      "I-III"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Yalnız II"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre elektronik ortamda güvenli elektronik imza ile imzalanan belgelerde \"İletişim bilgileri\" alanının üst sınırını belirleyen çizginin üzerinde iki satırlık alanın ilk satırında aşağıdaki ibarelerden hangisi bulunur?",
+    "o": [
+      "\"Bu belge, elektronik ortamda gönderilmiş olup ayrıca fizikî olarak gönderilmeyecektir.\"",
+      "\"5070 sayılı Elektronik İmza Kanunu'na göre imzalanmıştır.\"",
+      "\"E-imzalanmıştır.\"",
+      "\"Bu belge, güvenli elektronik imza ile imzalanmıştır.\""
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — \"Bu belge, güvenli elektronik imza ile imzalanmıştır.\""
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre sivil savunma uzmanı kadrosuna atanabilmek için hangi mezuniyet şartı aranır?",
+    "o": [
+      "En az ortaöğretim mezunu olmak.",
+      "En az lise ve dengi okul mezunu olmak.",
+      "En az iki yıllık yüksekokul mezunu olmak.",
+      "En az dört yıllık yükseköğrenim mezunu olmak."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — En az dört yıllık yükseköğrenim mezunu olmak."
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre atanmaya hak kazanan personel, başarı sıralaması listesinin kesinleşmesini müteakip en yüksek puandan başlamak üzere belirlenen başarı sıralamasındaki başarı puanlarına göre en geç hangi süre içerisinde atanır?",
+    "o": [
+      "On gün",
+      "On beş gün",
+      "Bir ay",
+      "İki ay"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Bir ay"
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre merkez teşkilatındaki şube müdürü (teknik) unvanlı kadrolara atanabilme şartlarıyla ilgili aşağıdakilerden hangisi yanlıştır?",
+    "o": [
+      "Sınav tarihi itibarıyla mühendis, mimar, şehir plancısı, jeolog, jeomorfolog, jeofizikçi, fizikçi, istatistikçi, biyolog, veteriner hekim, kimyager, matematikçi, arkeolog, çözümleyici kadrolarında en az iki yıl çalışmış olmak.",
+      "Fakülte veya dört yıllık yüksekokulların ilgili bölümünden mezun olmak ya da denkliği Yükseköğretim Kurulu tarafından onaylanmış yurt dışındaki yükseköğretim kurumundan mezun olmak.",
+      "Atama yapılacak kadronun bulunduğu birimin hizmet alanında görev yapabilecek unvana sahip olmak.",
+      "Bakanlık merkez teşkilatında sınav tarihi itibarıyla en az iki yıl görev yapmış olmak."
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Yanlış ifade A’dadır; ilgili kadrolarda en az iki yıl değil, en az bir yıl çalışmış olmak şartı aranır."
+  },
+  {
+    "q": "I-Boğazlar\nII-Sınırlar\nIII-Kapitülasyonlar\n\nMisak-ı Milli 'de yukarıdakilerden hangisi ya da hangileri yer almıştır?",
+    "o": [
+      "Yalnız I",
+      "Yalnız II",
+      "Yalnız III",
+      "I-II-III"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — I-II-III"
+  },
+  {
+    "q": "Mondros Ateşkes Antlaşması aşağıdaki adalardan hangisinde imzalanmıştır?",
+    "o": [
+      "Bozcaada",
+      "Gökçeada",
+      "On iki Ada",
+      "Limni Adası"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Limni Adası"
+  },
+  {
+    "q": "T.C. Anayasası’na göre din ve vicdan hürriyeti ile ilgili olarak aşağıda verilen bilgilerden hangisi yanlıştır?",
+    "o": [
+      "Herkes, vicdan, dini inanç ve kanaat hürriyetine sahiptir.",
+      "Kimse, ibadete, dini ayin ve törenlere katılmaya, dini inanç ve kanaatlerini açıklamaya zorlanamaz; dini inanç ve kanaatlerinden dolayı kınanamaz ve suçlanamaz.",
+      "14'üncü madde hükümlerine aykırı olmamak şartıyla ibadet, dini ayin ve törenler serbesttir.",
+      "Din kültürü ve ahlak öğretimi ilk ve ortaöğretim kurumlarında okutulan zorunlu dersler arasında yer alır. Bunun dışındaki din eğitim ve öğretimi ancak, devletin isteğine, küçüklerin de kendisine bağlıdır."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Din eğitim ve öğretimi kişilerin kendi isteğine, küçüklerin de kanuni temsilcisinin talebine bağlıdır."
+  },
+  {
+    "q": "I-Hâkimler ve savcılar, yüksek yargı organları mensupları\nII-Yükseköğretim kurumlarındaki öğretim elemanları\nIII-Kamu kurum ve kuruluşlarında yaptıkları hizmet bakımından işçi niteliği taşıyan kamu görevlileri\n\nT.C. Anayasası’na göre yukarıdakilerden hangisi ya da hangileri görevlerinden çekilmedikçe, aday olamazlar ve milletvekili seçilemezler?",
+    "o": [
+      "Yalnız I",
+      "I-III",
+      "II-III",
+      "I-II"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — I-II"
+  },
+  {
+    "q": "T.C Anayasasına göre vakıflar tarafından kurulan yükseköğretim kurumları, mali ve idari konuları dışındaki akademik çalışmaları, öğretim elemanlarının sağlanması ve güvenlik yönlerinden, Devlet eliyle kurulan yükseköğretim kurumları için aşağıdakilerden hangisinde belirtilen hükümlere tabidir?",
+    "o": [
+      "Cumhurbaşkanı Kararnamelerinde",
+      "Kanunda",
+      "Anayasada",
+      "Yönetmelikte"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Anayasada"
+  },
+  {
+    "q": "T.C. Anayasası’na göre Millî Güvenlik Kurulu; Devletin millî güvenlik siyasetinin tayini, tespiti ve uygulanması ile ilgili alınan tavsiye kararları ve gerekli koordinasyonun sağlanması konusundaki görüşlerini aşağıdakilerden hangisine bildirir?",
+    "o": [
+      "Başbakan",
+      "Bakanlar Kurulu",
+      "Cumhurbaşkanına",
+      "Türkiye Büyük Millet Meclisi Başkanı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Cumhurbaşkanına"
+  },
+  {
+    "q": "T.C. Anayasası’na göre Radyo ve Televizyon Üst Kurulu üyeleri aşağıdakilerden hangisi tarafından seçilir?",
+    "o": [
+      "Cumhurbaşkanı",
+      "Yargıtay Başkanlığı",
+      "Türkiye Büyük Millet Meclisi Genel Kurulu",
+      "Milli Eğitim Bakanlığı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Türkiye Büyük Millet Meclisi Genel Kurulu"
+  },
+  {
+    "q": "I-Bakanlığın faaliyet alanına giren konularda uluslararası çalışmaların izlenmesi ve bunlara katkıda bulunulması amacıyla ulusal düzeyde yapılan hazırlıkları ilgili kuruluşlarla işbirliği halinde yürütmek.\nII-Küresel iklim değişikliği ve bununla ilgili gerekli tedbirlerin alınması için plan ve politikaların belirlenmesi amacıyla çalışmalar yapmak.\nIII-Gıda üretimi, güvenliği ve güvenirliği, kırsal kalkınma, toprak, su kaynakları ve biyoçeşitliliğin korunması ile verimli kullanılmasını sağlamak.\n\n1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre yukarıdakilerden hangisi ya da hangileri Tarım ve Orman Bakanlığının görev ve yetkilerindendir?",
+    "o": [
+      "Yalnız III",
+      "I-III",
+      "II-III",
+      "I-II-III"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-III"
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre \"hayvancılıkla ilgili bilgi sistemi oluşturmak\" aşağıdaki hizmet birimlerinden hangisinin görev ve yetkilerindendir?",
+    "o": [
+      "Gıda ve Kontrol Genel Müdürlüğü",
+      "Bilgi İşlem Dairesi Başkanlığı",
+      "Destek Hizmetleri Dairesi Başkanlığı",
+      "Hayvancılık Genel Müdürlüğü"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Hayvancılık Genel Müdürlüğü"
+  },
+  {
+    "q": "1 nolu Cumhurbaşkanlığı Kararnamesine göre aşağıdakilerden hangisi Ulusal Su Kurulunda yer alır?",
+    "o": [
+      "Sanayi ve Teknoloji Bakan Yardımcısı",
+      "Aile ve Sosyal Hizmetler Bakan Yardımcısı",
+      "Adalet Bakan Yardımcısı",
+      "Gençlik ve Spor Bakan Yardımcısı"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Sanayi ve Teknoloji Bakan Yardımcısı"
+  },
+  {
+    "q": "1 nolu Cumhurbaşkanlığı Kararnamesine göre aşağıdakilerden hangisi Ulusal Su Kurulunun görev ve yetkileri arasında yer almaz?",
+    "o": [
+      "Nehir havza yönetim planlarına uygun olarak sektörel bazda su kaynaklarının tahsislerine ilişkin gerekli koordinasyonu yapmak",
+      "Kentlerde ve kırsalda su-gıda-enerji-ekosistem ilişkisini temel alan su arzına ilişkin kısa ve uzun vadeli plan, politika ve stratejileri oluşturmak",
+      "Su kaynaklarının sürdürülebilir yönetimine ilişkin alınacak tedbirlere ve uygulanacak politikalara yönelik önerilerde bulunmak",
+      "Su kaynaklarının kalitesinin ve miktarının korunmasına ilişkin planların uygulanmasında karşılaşılan sorunların çözümüne yönelik kararlar almak"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Bu görev Su Yönetimi Genel Müdürlüğü görevi olarak geçer; Ulusal Su Kurulunun görevleri arasında değildir."
+  },
+  {
+    "q": "I-Hayvansal ürünlerin işlenmesi ve pazarlanmasına ilişkin kontrol ve takip işlemlerini yapmak ve buna ilişkin esasları belirlemek.\nII-Hayvan ve bitki hastalıklarında kullanılan aşı, serum, biyolojik ve kimyasal maddeler ile koruma ilaçları hakkında ve bunların bileşimine giren etkili ve yardımcı maddeler konusunda araştırmalar yapmak.\nIII- Hayvancılığı geliştirmek, teşvik etmek ve teşvik esaslarını belirlemek.\nIV-Yem ve yem katkı maddelerinin tescili, satışı ve denetimi ile ilgili esasları belirlemek ve denetlemek.\nV- Yüksek vasıflı hayvan ırklarını yaygınlaştırmak.\n\n1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre yukarıdakilerden hangileri Gıda ve Kontrol Genel Müdürlüğünün görev ve yetkilerindendir?",
+    "o": [
+      "II-III-IV",
+      "I-IV",
+      "I-II-III",
+      "I-II-IV"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-IV"
+  },
+  {
+    "q": "657 sayılı Devlet memurları kanununa göre “göreve sarhoş gelmek, görev yerinde alkollü içki içmek” aşağıdaki disiplin cezalarından hangisini gerektirir?",
+    "o": [
+      "Uyarma",
+      "Kınama",
+      "Aylıktan kesme",
+      "Kademe ilerlemesinin durdurulması"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Kademe ilerlemesinin durdurulması"
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre disiplin cezasını gerektiren fiil ve hallerin işlendiği tarihten itibaren nihayet ne kadar süre içinde disiplin cezası verilmediği takdirde ceza verme yetkisi zamanaşımına uğrar?",
+    "o": [
+      "Altı ay",
+      "Üç ay",
+      "İki yıl",
+      "Bir yıl"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — İki yıl"
+  },
+  {
+    "q": "657 sayılı Devlet Memurları Kanunu’na göre Devlet memurunun kasıt, kusur, ihmal veya tedbirsizliği sonucu idare zarara uğratılmışsa, bu zararın aşağıdakilerden hangisi tarafından rayiç bedeli üzerinden ödenmesi esastır?",
+    "o": [
+      "İlgili kurum",
+      "Hazine tarafından",
+      "İlgili memur",
+      "Başbakanlık"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — İlgili memur"
+  },
+  {
+    "q": "Bilgi Edinme Kanunu’na göre 10'uncu maddede belirtilen bilgi veya belgelere erişim için gereken maliyet tutarının idare tarafından başvuru sahibine bildirilmesiyle kaç iş günlük süre kesilir?",
+    "o": [
+      "Yedi",
+      "On",
+      "On beş",
+      "Otuz"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — On beş"
+  },
+  {
+    "q": "Sivil ve askerî istihbarat birimlerinin görev ve faaliyetlerine ilişkin bilgi veya belgeler, bu Kanun kapsamı dışındadır.\n\nBilgi Edinme Kanunu’na göre yukarıdaki hüküm aşağıdakilerden hangisi ile ilgilidir?",
+    "o": [
+      "Askeri soruşturmaya ilişkin bilgi veya belgeler",
+      "İstihbarata ilişkin bilgi veya belgeler",
+      "İdarî soruşturmaya ilişkin bilgi veya belgeler",
+      "Adlî soruşturma ve kovuşturmaya ilişkin bilgi veya belgeler"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — İstihbarata ilişkin bilgi veya belgeler"
+  },
+  {
+    "q": "Bilgi Edinme Kanunu’na göre kurum ve kuruluşlar, kurulun istediği her türlü bilgi veya belgeyi kaç iş günü içinde vermekle yükümlüdürler?",
+    "o": [
+      "Yedi",
+      "On",
+      "On beş",
+      "Otuz"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — On beş"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre imza ile ilgili aşağıdakilerden hangisi yanlıştır?",
+    "o": [
+      "Belgenin ikiden fazla yetkili tarafından imzalanması durumunda en üst unvan sahibinin adı, soyadı, unvanı ve imzası en solda olmak üzere yetkililer unvan sırasına göre soldan sağa doğru sıralanır.",
+      "Belgenin iki yetkili tarafından imzalanması durumunda üst unvan sahibinin adı, soyadı, unvanı ve imzası solda yer alır. Belgenin ikiden fazla yetkili tarafından imzalanması durumunda en üst unvan sahibinin adı, soyadı, unvanı ve imzası en sağda olmak üzere yetkililer unvan sırasına göre sağdan sola doğru sıralanır.",
+      "Belgeyi imza yetkisi devredilen makam imzaladığında, imzalayanın adı ve soyadı birinci satıra, yetki devreden makamı gösteren \"Bakan a.\", \"İdari İşler Başkanı a.\", \"Vali a.\", \"Belediye Başkanı a.\" \"Başkan a.\" \"Genel Müdür a.\" veya \"Rektör a.\" biçimindeki ibare ikinci satıra, imzalayan makamın unvanı ise üçüncü satıra yazılır.",
+      "Belge vekâleten imzalandığında, imzalayanın adı ve soyadı birinci satıra, vekâlet olunan makam \"Genel Müdür V.\", \"Başkan V.\", \"Belediye Başkan V.\" \"Rektör V.\" veya \"Dekan V.\" biçiminde ikinci satıra yazılır."
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — B seçeneği yanlıştır; iki yetkili imzada üst unvan sahibi sağda yer alır, ikiden fazla yetkili imzada en üst unvan sahibi en solda olur."
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre yazı eki ile ilgili aşağıdakilerden hangisi yanlıştır?",
+    "o": [
+      "Ek listesi yazı alanına sığmayacak kadar uzunsa ayrı bir sayfada, \"EK LİSTESİ\" başlığı altında yazılır ve üst yazıda \"Ek: Ek Listesi\" şeklinde gösterilir.",
+      "Belgede birden fazla ek varsa \"Ek:\" başlığının altında ekler numaralandırılır ve ekleri belirtecek ibarelere yer verilir.",
+      "Eklerin sayfa, adet, kişi sayısı gibi açıklayıcı ifadeleri parantez içinde belirtilir.",
+      "Birden fazla ek olması durumunda eklerin üzerinde ek numarası, yazı alanının sol üst köşesinde belirtilir."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Ek numarası yazı alanının sağ üst köşesinde gösterilir; sol üst köşe ifadesi yanlıştır."
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre belgelerin dikkate alınarak hazırlandığı A4 boyutu aşağıdakilerden hangisidir?",
+    "o": [
+      "218x302 mm",
+      "200x290 mm",
+      "210x297 mm",
+      "200x297 mm"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — 210x297 mm"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre iletişim bilgilerinin sol kısmında, belgeyi gönderen idare ile ilgili aşağıdaki kayıtlardan hangisi yer almaz?",
+    "o": [
+      "Elektronik posta (KEP) adresi",
+      "Posta kodu",
+      "Adres",
+      "Bilgi alınacak kişi"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Bilgi alınacak kişi"
+  },
+  {
+    "q": "Sınav tarihi itibarıyla APK uzmanı, uzman, eğitim uzmanı, sivil savunma uzmanı, sosyolog, psikolog, eczacı, ev ekonomisti, ekonomist, şef, araştırmacı, sayman, ayniyat saymanı, mütercim, tercüman, kütüphaneci, rehber, sosyal çalışmacı, spiker, muhabir, yapım ve yayın elemanı, yapım ve yayın görevlisi, yayın şefi veya koruma ve güvenlik şefi kadrolarında en az ………. yıl; programcı, tekniker, memur, ambar memuru, santral memuru, mutemet, bilgisayar işletmeni, veri hazırlama ve kontrol işletmeni, daktilograf, sekreter, veznedar, koruma ve güvenlik görevlisi, laborant, diyetisyen, hemşire, veteriner sağlık teknikeri, sağlık teknikeri, veteriner sağlık teknisyeni, sağlık teknisyeni, dekoratör, sağlık memuru, makinist, rasatçı, matbaacı, muhasebeci, teknik ressam, dava takip memuru, topograf, grafiker, redaktör, fotoğrafçı, kameraman, teknisyen, kaptan, gemi adamı, orman muhafaza memuru, haberleşme memuru veya haberleşme teknisyeni kadrolarında en az ……… yıl çalışmış olma şartı aranır.\n\nTarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre merkez teşkilatındaki şube müdürü (idari) unvanlı kadrolara atanabilme şartıyla ilgili yukarıdaki boşluklara sırasıyla aşağıdakilerden hangisi gelmelidir?",
+    "o": [
+      "Bir - iki",
+      "Bir - üç",
+      "İki - üç",
+      "İki - bir"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Bir - iki"
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre sözlü sınava katılmaya hak kazanan adayların listesi, yazılı sınav sonuçlarının kesinleşmesinden itibaren kaç iş günü içinde en yüksek puan alan adaydan başlamak üzere Bakanlık internet sitesinde ilan edilir?",
+    "o": [
+      "Üç",
+      "Beş",
+      "Yedi",
+      "On"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Beş"
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre yazılı sınavın bu maddede belirtilen diğer kurumlara yaptırılması halinde Sınav Kurulu, kurula iletilen sınav sonuçlarını teslim tarihinden itibaren kaç iş günü içinde Genel Müdürlüğe teslim eder?",
+    "o": [
+      "İki iş günü",
+      "Üç iş günü",
+      "Beş iş günü",
+      "Yedi iş günü"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — İki iş günü"
+  },
+  {
+    "q": "Aşağıdakilerden hangisi II. Dünya Savaşı'nın sonuçlarından biri değildir?",
+    "o": [
+      "Soğuk Savaş dönemine girilmiştir.",
+      "ABD ve Sovyet Rusya en kazançlı çıkan devletler olmuştur.",
+      "Faşist ve ırkçı akımlar önemini yitirmiştir.",
+      "Kapitalizm güç kaybetmiştir."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Kapitalizm güç kaybetmiştir."
+  },
+  {
+    "q": "\"Bir milletin bağımsız kalabilmesi, çağdaş uygarlığın gereklerine ters düşmemesine bağlıdır.\" görüşü dikkate alınırsa, aşağıdaki ilkelerden hangisine bağlılık bir zorunluluk olur?",
+    "o": [
+      "Halkçılık",
+      "İnkılapçılık",
+      "Cumhuriyetçilik",
+      "Milliyetçilik"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — İnkılapçılık"
+  },
+  {
+    "q": "Milli marşı \"İstiklal Marşı\"dır.\n\nT.C. Anayasası’na göre yukarıdaki hüküm aşağıdakilerden hangisi ile ilgilidir?",
+    "o": [
+      "Devletin şekli",
+      "Cumhuriyetin nitelikleri",
+      "Devletin bütünlüğü, resmi dili, bayrağı, milli marşı ve başkenti",
+      "Devletin temel amaç ve görevleri"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Devletin bütünlüğü, resmi dili, bayrağı, milli marşı ve başkenti"
+  },
+  {
+    "q": "T.C. Anayasası’na göre yakalanan veya tutuklanan kişilere, yakalama veya tutuklama sebepleri ve haklarındaki iddialar herhalde yazılı ve bunun hemen mümkün olmaması halinde sözlü olarak derhal, toplu suçlarda en geç ne zamana kadar bildirilir?",
+    "o": [
+      "Yirmi dört saat içinde",
+      "Kırk sekiz saat içinde",
+      "En geç hâkim huzuruna çıkarılıncaya kadar",
+      "Sözlü olarak derhal"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — En geç hâkim huzuruna çıkarılıncaya kadar"
+  },
+  {
+    "q": "T.C. Anayasası’na göre rektörler aşağıdakilerden hangisi tarafından atanır?",
+    "o": [
+      "Yükseköğretim Kurulu",
+      "Türkiye Büyük Millet Meclisi Başkanlığı",
+      "Cumhurbaşkanı",
+      "Milli Eğitim Bakanlığı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Cumhurbaşkanı"
+  },
+  {
+    "q": "T.C. Anayasası’na göre basın hürriyeti ile ilgili olarak aşağıda verilen bilgilerden hangisi yanlıştır?",
+    "o": [
+      "Yargılama görevinin amacına uygun olarak yerine getirilmesi için, kanunla belirtilecek sınırlar içinde, hâkim tarafından verilen kararlar saklı kalmak üzere, olaylar hakkında yayım yasağı konamaz.",
+      "Süreli veya süresiz yayınlar, kanunun gösterdiği suçların soruşturma veya kovuşturmasına geçilmiş olması hallerinde hâkim kararıyla; Devletin ülkesi ve milletiyle bölünmez bütünlüğünün, milli güvenliğin, kamu düzeninin, genel ahlakın korunması ve suçların önlenmesi bakımından gecikmesinde sakınca bulunan hallerde de kanunun açıkça yetkili kıldığı merciin emriyle toplatılabilir.",
+      "Toplatma kararı veren yetkili merci, bu kararını en geç yirmi dört saat içinde yetkili hâkime bildirir; hâkim bu kararı en geç kırk sekiz saat içinde onaylamazsa, toplatma kararı hükümsüz sayılır.",
+      "Türkiye'de yayımlanan süreli yayınlar, Devletin ülkesi ve milletiyle bölünmez bütünlüğüne, Cumhuriyetin temel ilkelerine, milli güvenliğe ve genel ahlaka aykırı yayımlardan mahkum olma halinde, mahkeme kararıyla geçici olarak kapatılabilir. Kapatılan süreli yayının açıkça devamı niteliğini taşıyan her türlü yayın yasaktır; bunlar Cumhuriyet Savcısı kararıyla toplatılır."
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — D seçeneği yanlıştır"
+  },
+  {
+    "q": "I-Anayasa Mahkemesi, dört bölüm ve Genel Kurul halinde çalışır.\nII-Mahkemenin çalışma esasları, bölüm ve komisyonların oluşumu ve işbölümü kanunla düzenlenir.\nIII-Anayasa Mahkemesi Yüce Divan sıfatıyla baktığı davalar dışında kalan işleri dosya üzerinde inceler.\n\nT.C. Anayasası’na göre Anayasa Mahkemesinin çalışma ve yargılama usulü ile ilgili olarak yukarıdaki bilgilerden hangisi ya da hangileri yanlıştır?",
+    "o": [
+      "Yalnız II",
+      "I-II",
+      "II-III",
+      "I-II-III"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-II"
+  },
+  {
+    "q": "I-Bakanlık hizmetleriyle ilgili bilgileri toplamak ve ilgili birimlerle işbirliği içinde veri tabanları oluşturmak.\nII-Bakanlığın mevcut bilişim altyapısının kurulumu, bakımı, ikmali, geliştirilmesi ve güncellenmesi ile ilgili işleri yürütmek, haberleşme güvenliğini sağlamak ve bu konularda görev üstlenen personelin bilgi teknolojilerindeki gelişmelere paralel olarak düzenli şekilde hizmet içi eğitim almalarını sağlamak.\nIII-Çiftlik muhasebe veri ağını kurmak ve işletmek.\nIV-Tarımsal verileri toplamak ve istatistikleri oluşturmak.\n\n1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre yukarıdakilerden hangileri Bilgi İşlem Dairesi Başkanlığının görev ve yetkilerindendir?",
+    "o": [
+      "I-II",
+      "II-III",
+      "I-III-IV",
+      "I-II-IV"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — I-II"
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre aşağıdakilerden hangisi Su Yönetimi Genel Müdürlüğünün görev ve yetkilerindendir?",
+    "o": [
+      "Nehir havza yönetim planlarına uygun olarak sektörel bazda su kaynaklarının tahsislerine ilişkin gerekli koordinasyonu yapmak.",
+      "Tarımsal sulamada verimliliği arttırmak, uygun sulama tekniklerinin kullanılmasını sağlamak, toprak kaynaklarını korumak.",
+      "Toprak ve su kaynaklarının geliştirilmesi ve rasyonel kullanımı amacıyla araştırmalar yapmak.",
+      "Küresel iklim değişiklikleri, tarımsal çevre, kuraklık, çölleşme, diğer tarımsal afetler ve tarım sigortası ile ilgili hizmetleri yürütmek, tabii afetlerden zarar gören çiftçilere özel mevzuatında yer alan esaslar çerçevesinde yardım yapmak."
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Nehir havza yönetim planlarına uygun olarak sektörel bazda su kaynaklarının tahsislerine ilişkin gerekli koordinasyonu yapmak."
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre \"bitki sağlığı ile gıda ve yem konusunda faaliyet gösteren laboratuvarların belgelendirilmesine yönelik esasları belirlemek ve bunları denetlemek\" aşağıdaki hizmet birimlerinden hangisinin görev ve yetkilerindendir?",
+    "o": [
+      "Hayvancılık Genel Müdürlüğü",
+      "Tarımsal Araştırmalar ve Politikalar Genel Müdürlüğü",
+      "Gıda ve Kontrol Genel Müdürlüğü",
+      "Bitkisel Üretim Genel Müdürlüğü"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Gıda ve Kontrol Genel Müdürlüğü"
+  },
+  {
+    "q": "1 nolu Cumhurbaşkanlığı Kararnamesine göre aşağıdakilerden hangisi Ulusal Su Kurulunda yer almaz?",
+    "o": [
+      "Kültür ve Turizm Bakan Yardımcısı",
+      "Milli Eğitim Bakan Yardımcısı",
+      "Aile ve Sosyal Hizmetler Bakan Yardımcısı",
+      "Sağlık Bakan Yardımcısı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Aile ve Sosyal Hizmetler Bakan Yardımcısı"
+  },
+  {
+    "q": "1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi'ne göre \"hayvan ıslah programları hazırlamak, uygulamak ve uygulatmak\" aşağıdaki hizmet birimlerinden hangisinin görev ve yetkilerindendir?",
+    "o": [
+      "Gıda ve Kontrol Genel Müdürlüğü",
+      "Balıkçılık ve Su Ürünleri Genel Müdürlüğü",
+      "Bitkisel Üretim Genel Müdürlüğü",
+      "Hayvancılık Genel Müdürlüğü"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Hayvancılık Genel Müdürlüğü"
+  },
+  {
+    "q": "I-Görev mahallinde genel ahlak ve edep dışı davranışlarda bulunmak ve bu tür yazı yazmak, işaret, resim ve benzeri şekiller çizmek ve yapmak.\nII-Devlete ait resmi belge, araç, gereç ve benzerlerini özel menfaat sağlamak için kullanmak\nIII-Ticaret yapmak veya Devlet memurlarına yasaklanan diğer kazanç getirici faaliyetlerde bulunmak.\nIV-Verilen emirlere itiraz etmek.\nV-Borçlarını kasten ödemeyerek hakkında yasal yollara başvurulmasına neden olmak.\n\n657 Devlet Memurları Kanunu'na göre yukarıdaki fiil ve hallerden hangilerine kınama cezası verilir?",
+    "o": [
+      "IV-V",
+      "III-IV-V",
+      "I-IV-V",
+      "I-II-III-IV"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — I-IV-V"
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre memura, görevinde ve davranışlarında kusurlu olduğunun yazı ile bildirilmesi aşağıdakilerden hangisini ifade eder?",
+    "o": [
+      "Uyarma",
+      "Kınama",
+      "Aylıktan kesme",
+      "Kademe ilerlemesinin durdurulması"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Kınama"
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre kadın memura doğumdan önce ve sonra toplam kaç hafta süreyle analık izni verilir?",
+    "o": [
+      "Sekiz hafta",
+      "On hafta",
+      "On iki hafta",
+      "On altı hafta"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — On altı hafta"
+  },
+  {
+    "q": "4982 Bilgi Edinme Hakkı Kanununa göre kurul üyelerine 10.2.1954 tarihli ve 6245 sayılı Harcırah Kanunu hükümleri saklı kalmak kaydıyla fiilen görev yaptıkları her gün için memur aylık katsayısı ile çarpımı sonucu bulunacak miktarda hangi gösterge rakamı üzerinden huzur hakkı ödenir?",
+    "o": [
+      "2000",
+      "4000",
+      "6000",
+      "3000"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — 3000"
+  },
+  {
+    "q": "4982 sayılı Bilgi Edine Hakkı Kanunu'na göre Bilgi Edinme Değerlendirme Kurulunun sekretarya işlerini aşağıdakilerden hangisi yapar?",
+    "o": [
+      "Aile, Çalışma ve Sosyal Hizmetler Bakanlığı",
+      "Adalet Bakanlığı",
+      "İçişleri Bakanlığı",
+      "Cumhurbaşkanlığı"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Adalet Bakanlığı"
+  },
+  {
+    "q": "Bilgi Edinme Kanunu ne zaman yürürlüğe girer?",
+    "o": [
+      "Yayımı tarihinde",
+      "Yayımı tarihinden itibaren 1 ay sonra",
+      "Yayımı tarihinden itibaren 3 ay sonra",
+      "Yayımı tarihinden itibaren 6 ay sonra"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Yayımı tarihinden itibaren 6 ay sonra"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre ilgili mevzuattaki özel hükümlere göre belgenin fiziksel ortamda hazırlanması gereken hâlleri ifade eden tanım aşağıdakilerden hangisidir?",
+    "o": [
+      "Olağanüstü durum",
+      "Aidiyet zinciri",
+      "Olağanüstü hâl",
+      "Zorunlu hâl"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Zorunlu hâl"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'in yürürlüğe girdiği tarihten önce kurulan EBYS'ler, idarelerce kaç ay içinde bu Yönetmelik hükümlerine uyumlu hâle getirilir?",
+    "o": [
+      "Altı",
+      "Beş",
+      "Bir",
+      "On"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Altı"
+  },
+  {
+    "q": "Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik hükümlerini aşağıdakilerden hangisi yürütür?",
+    "o": [
+      "Cumhurbaşkanlığı İdari İşler Başkanı",
+      "Adalet Bakanı",
+      "Cumhurbaşkanı",
+      "Devlet Personel Başkanı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Cumhurbaşkanı"
+  },
+  {
+    "q": "I-İdareye muhatabı olmadığı hâlde fiziksel ortamda gelen bir belgenin asıl muhatabı anlaşılamıyorsa gönderene iade edilir.\nII-Asıl muhatabın açıkça belli olması durumunda, gerektiğinde belgenin bir sureti alınarak aslı muhatabına gönderilir ve belgeyi gönderene de bilgi verilir.\nIII-Asıl muhatabın açıkça belli olması durumunda, belge muhataba iletilebilir ve gönderen idareye bilgi verilebilir. Bu durumda belgenin bir kopyası elektronik ortamda muhafaza edilir.\n\nResmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e göre belgenin iade edilmesiyle ilgili yukarıdakilerden hangisi ya da hangileri doğrudur?",
+    "o": [
+      "I-III",
+      "I-II-III",
+      "II-III",
+      "Yalnız I"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-II-III"
+  },
+  {
+    "q": "I-Başarı puanı listesi, sınavın yapıldığı tarihten itibaren en geç beş iş günü içerisinde duyurulan boş kadro sayısı kadar yapılır ve Bakanlığın internet sitesinde ilan edilir.\nII-Görevde yükselme veya unvan değişikliği sınavında başarılı olmalarına rağmen, ilan edilen kadro sayısı sebebiyle ataması yapılamayacak personelden en fazla asıl aday sayısı kadar personel, Bakanlıkça ihtiyaç duyulması halinde başarı sıralaması listesinde yedek olarak belirlenebilir.\nIII-Görevde yükselme veya unvan değişikliği suretiyle ilan edilen dolu kadro sayısı kadar atama yapılmasında başarı puanı esas alınır.\n\nTarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre başarı sıralamasıyla ilgili yukarıdakilerden hangisi ya da hangileri yanlıştır?",
+    "o": [
+      "Yalnız III",
+      "I-III",
+      "I-II",
+      "I-II-III"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I-III"
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre \"hiyerarşi, görev, yetki ve sorumluluk açısından aynı grupta ya da grup içinde alt gruplar olması halinde aynı alt grupta gösterilen görevleri\" ifade eden tanım aşağıdakilerden hangisidir?",
+    "o": [
+      "Aynı düzey görev",
+      "Alt görev",
+      "Üst görev",
+      "Gizli görev"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Aynı düzey görev"
+  },
+  {
+    "q": "Diğer kamu kurum ve kuruluşlarında görevli personel, bu Yönetmelikteki aynı unvana veya bu unvanın bulunduğu grupta ya da alt grupta yer alan diğer unvanlara veya daha alt görevlere, söz konusu unvanlar için aranan toplam hizmet süresi, öğrenim ve bazı belgelere sahip olma şartlarını taşıması kaydıyla genel hükümlere göre naklen atanabilirler.\n\nTarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliği'ne göre diğer personel kanunlarına tabi olanlar ihraz ettikleri unvanlara, aynı unvanın olmaması halinde aşağıdakilerden hangisinin uygun görüşü alınarak atamaları yapılabilir?",
+    "o": [
+      "Aile, Çalışma ve Sosyal Güvenlik Bakanlığının",
+      "Hazine ve Maliye Bakanlığının",
+      "Orman Genel Müdürlüğünün",
+      "Cumhurbaşkanlığın"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Aile, Çalışma ve Sosyal Güvenlik Bakanlığının"
+  },
+  {
+    "q": "Osmanlı Devleti'nin sırasıyla fiilen, hukuken ve resmen sona erdiği olaylar aşağıdakilerden hangisinde doğru olarak verilmiştir?",
+    "o": [
+      "Mondros Ateşkes Antlaşması - Mudanya Mütarekesi - Saltanatın Kaldırılması",
+      "Sevr Antlaşması - Mondros Ateşkes Antlaşması - Mudanya Mütarekesi",
+      "İstanbul'un İşgali - Sevr Antlaşması - Saltanatın Kaldırılması",
+      "Mondros Ateşkes Antlaşması - Sevr Antlaşması - Saltanatın Kaldırılması"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Mondros Ateşkes Antlaşması - Sevr Antlaşması - Saltanatın Kaldırılması"
+  },
+  {
+    "q": "İlk kez Erzurum Kongresi'nde oluşturulan Temsilciler Kurulu (Heyet-i Temsiliye), Kongrede alınan \"Temsilciler Kurulu, Doğu Anadolu'nun bütününü temsil eder.\" kararıyla çalışmalarına başlamış, Sivas Kongresi'nde \"Temsilciler Kurulu, yurdun bütününü temsil eder.\" kararı çıkmıştır. Kurul, yürütme yetkisini ilk defa aşağıdakilerin hangisiyle kullanmıştır?",
+    "o": [
+      "İrade-i Milliye Gazetesi'nin çıkartılması",
+      "İstanbul Hükümeti ile her türlü haberleşmenin kesilmesi",
+      "İstanbul Hükümeti temsilcisi ile Amasya Protokolü'nün imzalanması",
+      "Ali Fuat Paşa'nın batı cephesi komutanlığına atanması"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Ali Fuat Paşa'nın batı cephesi komutanlığına atanması"
+  },
+  {
+    "q": "1982 Anayasası’na göre aşağıdaki ifadelerden hangisi Kanun önünde eşitlikle ilgili yanlış bir bilgidir?",
+    "o": [
+      "Kadınlar ve erkekler eşit haklara sahiptir. Devlet, bu eşitliğin yaşama geçmesini sağlamakla yükümlüdür.",
+      "Çocuklar, yaşlılar, özürlüler, harp ve vazife şehitlerinin dul ve yetimleri ile malul ve gaziler için alınacak tedbirler eşitlik ilkesine aykırı sayılmaz.",
+      "Kanun önünde eşitlik ilkesi, anayasada yer alan genel sınırlama sebeplerine dayalı olarak belli koşullar dahilinde ancak kanunla sınırlandırılabilir.",
+      "Hiçbir kişiye, aileye, zümreye veya sınıfa imtiyaz tanınamaz.",
+      "Devlet organları ve idare makamları bütün işlemlerinde kanun önünde eşitlik ilkesine uygun olarak hareket etmek zorundadırlar."
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Kanun önünde eşitlik ilkesi, anayasada yer alan genel sınırlama sebeplerine dayalı olarak belli koşullar dahilinde ancak kanunla sınırlandırılabilir."
+  },
+  {
+    "q": "1982 Anayasası’na göre seçim kanunları ile ilgili aşağıdaki ifadelerden hangisi doğrudur?",
+    "o": [
+      "Seçim kanunlarında yapılan değişiklikler Resmi Gazete’de yayımlandıktan sonra derhal yürürlüğe girer ve ilk yapılacak seçimde uygulanır.",
+      "Seçim kanunlarında yapılan değişiklikler Resmi Gazete’de yayımlandıktan sonra derhal yürürlüğe girer, seçim tarihi ne olursa olsun ilk yapılacak seçimde uygulanamaz.",
+      "Seçim kanunlarında yapılan değişiklikler ilk iki ay içinde yapılacak seçimlerde uygulanmaz.",
+      "Seçimler yargı organlarının genel yönetiminden ve denetiminden bağımsız bir şekilde yapılır.",
+      "Seçim kanunlarında yapılan değişiklikler yürürlüğe girdikten itibaren 1 yıl içinde yapılacak seçimlerde uygulanmaz."
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Seçim kanunlarında yapılan değişiklikler yürürlüğe girdikten itibaren 1 yıl içinde yapılacak seçimlerde uygulanmaz."
+  },
+  {
+    "q": "I. Üniversiteler üzerinde Devletin denetim hakkının kullanılması\nII. Üniversite organları ile işleyişleri\nIII. Yükseköğretim kurumlarının kuruluşları\nIV. Üniversite organlarının seçimleri\nV. Vakıf üniversitelerinin mali konuları\nVI. Öğretim elemanlarının görevleri\nYukarıdakilerden hangisi/hangilerini düzenleme/denetleme esaslarını veya ölçülerini belirleme yetkisi Anayasa tarafından Yükseköğretim Kuruluna verilmiştir?",
+    "o": [
+      "II – III – IV – V",
+      "I – II – III – IV – VI",
+      "III – IV – V – VI",
+      "I – II – III – IV – V",
+      "I – II – III – IV"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — I – II – III – IV – VI"
+  },
+  {
+    "q": "1982 Anayasası’na göre aşağıdaki kişilerden hangisi Türkiye Büyük Millet Meclisi’nde yapılacak olan oylamalarda hiçbir şekilde oy kullanamaz?",
+    "o": [
+      "Oturumu yönetmeyen Meclis başkanvekili",
+      "Milletvekili olan siyasi parti genel başkanı",
+      "Türkiye Büyük Millet Meclisi Başkanı",
+      "Milletvekili olan siyasi parti grup başkanvekili",
+      "Bağımsız bir milletvekili"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Türkiye Büyük Millet Meclisi Başkanı"
+  },
+  {
+    "q": "1 Numaralı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesine göre aşağıdakilerden hangisi Tarım ve Orman Bakanlığı Gıda ve Kontrol Genel Müdürlüğünün görev ve yetkilerinden değildir?",
+    "o": [
+      "Balıkçı barınakları ve balıkçılık altyapı tesisleri kurulması, işletilmesi ve denetlenmesine ilişkin usûl ve esasları belirlemek ve denetimini yapmak",
+      "Bitki sağlığını korumak, bitki hastalıkları ve zararlıları ile mücadele etmek ve buna ilişkin esasları belirlemek",
+      "Hayvansal ürünlerin işlenmesi ve pazarlanmasına ilişkin kontrol ve takip işlemlerini yapmak ve buna ilişkin esasları belirlemek",
+      "Bitki sağlığı ile gıda ve yem konusunda faaliyet gösteren laboratuvarların belgelendirilmesine yönelik esasları belirlemek ve bunları denetlemek",
+      "Yem ve yem katkı maddelerinin üretimini ve satışını yapan işletmelerin onay verme esaslarını belirlemek ve onay verme işlemlerini yapmak"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Balıkçı barınakları ve balıkçılık altyapı tesisleri kurulması, işletilmesi ve denetlenmesine ilişkin usûl ve esasları belirlemek ve denetimini yapmak"
+  },
+  {
+    "q": "1 Numaralı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesine göre “Bakanlığın görev ve faaliyet alanına giren, Avrupa Birliği ile ilgili konularda; müzakerelere ilişkin hazırlıkları yapmak, toplantılara katılmak, Avrupa Birliği-Türkiye ortaklık organlarında alınan kararlarla ilgili olarak uyum ve uygulama çalışmalarını yürütmek, Bakanlık birimleri arasında koordinasyonu sağlamak” Tarım ve Orman Bakanlığının hangi hizmet biriminin görevidir?",
+    "o": [
+      "Avrupa Birliği ve Dış İlişkiler Genel Müdürlüğü",
+      "Gıda ve Kontrol Genel Müdürlüğü",
+      "Su Yönetimi Genel Müdürlüğü",
+      "Tarımsal Araştırmalar ve Politikalar Genel Müdürlüğü",
+      "Personel Genel Müdürlüğü"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Avrupa Birliği ve Dış İlişkiler Genel Müdürlüğü"
+  },
+  {
+    "q": "1 Sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi’ne göre; Tarım ve Orman Bakanlığı taşra teşkilatında “Gıda Kontrol Laboratuvar Müdürlüğü” aşağıdaki illerden hangisinde kurulmamıştır?",
+    "o": [
+      "Artvin",
+      "Diyarbakır",
+      "Elazığ",
+      "Malatya",
+      "Sivas"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Malatya"
+  },
+  {
+    "q": "1 Sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi’ne göre; aşağıdakilerden hangisi Tarım ve Orman Bakanlığının hizmet birimlerinden “Su Yönetimi Genel Müdürlüğünün” görev ve yetkilerinden biri değildir?",
+    "o": [
+      "Yer üstü ve yer altı sularının kalite ve miktarının korunmasına yönelik hedef, ilke ve alıcı ortam standartlarını ilgili kurum ve kuruluşlarla birlikte belirlemek, su kalitesini izlemek veya izletmek",
+      "Su tahsisinde arz ve talep dengesini sağlamaya ve sektörel su paylaşımına yönelik kararlar almak",
+      "Taşkınlarla ilgili strateji ve politikaların belirlenmesi amacıyla çalışmalar yapmak ve ilgili mevzuatı ve taşkın yönetim planlarını hazırlamak",
+      "Nehir havza yönetim planlarına uygun olarak sektörel bazda su kaynaklarının tahsislerine ilişkin gerekli koordinasyonu yapmak",
+      "Ulusal Su Kurulunun sekretarya hizmetini yürütmek"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Su tahsisinde arz ve talep dengesini sağlamaya ve sektörel su paylaşımına yönelik kararlar almak"
+  },
+  {
+    "q": "657 sayılı Devlet Memurları Kanunu’na göre Devlet memuru amirinden aldığı emri, Anayasa, kanun, Cumhurbaşkanlığı kararnamesi ve yönetmelik hükümlerine aykırı görürse, yerine getirmez ve bu aykırılığı kime bildirir?",
+    "o": [
+      "Emri verene",
+      "Üst amirine",
+      "Mülki amire",
+      "Cumhuriyet savcısına",
+      "İlgili müfettişlere"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Emri verene"
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre, kadın memurlara, her hâlde hamileliğin kaçıncı haftasından itibaren gece nöbeti ve gece vardiyası görevi verilemez?",
+    "o": [
+      "16.",
+      "18.",
+      "20.",
+      "22.",
+      "24."
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — 24."
+  },
+  {
+    "q": "657 Sayılı Devlet Memurları Kanunu’na göre kademe ilerlemesinin durdurulması cezasına karşı aşağıdakilerden hangisine itiraz edilebilir?",
+    "o": [
+      "Yüksek disiplin kuruluna",
+      "Devlet Personel Başkanlığına",
+      "İl disiplin kuruluna",
+      "Disiplin kuruluna",
+      "Atamaya yetkili amire"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Yüksek disiplin kuruluna"
+  },
+  {
+    "q": "4982 sayılı Bilgi Edinme Kanunu’na göre; “Bilgi Edinme Hakkının Sınırlarıyla” ilgili aşağıda verilen bilgilerden hangisi yanlıştır?",
+    "o": [
+      "Açıklanması hâlinde Devletin emniyetine, dış ilişkilerine, millî savunmasına ve millî güvenliğine açıkça zarar verecek nitelikte olan bilgi ve belgeler bilgi edinme hakkı kapsamı dışındadır.",
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, ülkenin ekonomik çıkarlarına zarar verecek veya haksız rekabet ve kazanca sebep olacak bilgi veya belgeler bilgi edinme hakkı kapsamı dışındadır.",
+      "Yargı denetimi dışında kalan idarî işlemlerden kişinin çalışma hayatını ve mesleki onurunu etkileyecek nitelikte olan bilgi ve belgeler bilgi edinme hakkı kapsamı dışındadır.",
+      "Kişilerin özel hayatına açıkça haksız müdahale sonucunu doğuracak belgeler bilgi edinme hakkı kapsamı dışındadır.",
+      "Adlî soruşturma ve kovuşturmaya ilişkin hakkında dava açılmış bir kişinin adil yargılanma hakkını ihlâl edecek bilgi ve belgeler bilgi edinme hakkı kapsamı dışındadır."
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Yargı denetimi dışında kalan idarî işlemlerden kişinin çalışma hayatını ve mesleki onurunu etkileyecek nitelikte olan bilgi ve belgeler bilgi edinme hakkı kapsamı dışındadır."
+  },
+  {
+    "q": "Aşağıdakilerden hangisi bilgi edinme taleplerine ilişkin olarak kurum ve kuruluşların bir önceki yıl için hazırlayacakları raporda yer vermeleri gereken konulardan biri değildir?",
+    "o": [
+      "Kendilerine yapılan bilgi edinme başvurularının sayısını",
+      "Gizli ya da sır niteliğindeki bilgiler çıkarılarak ya da bu nitelikteki bilgiler ayrılarak bilgi veya belgelere erişim sağlanan başvuru sayısını",
+      "Başvurunun reddedilmesi üzerine itiraz edilen başvuru sayısı ile bunların sonuçlarını",
+      "Bilgi edinme talep edenlerin listesi",
+      "Reddedilen başvuru sayısı ve bunların dağılımını gösterir istatistik bilgileri"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Bilgi edinme talep edenlerin listesi"
+  },
+  {
+    "q": "4982 sayılı Bilgi Edinme Hakkı Kanunu’na göre, aşağıdakilerden hangisi adli süreçlere ilişkin bilgi edinme hakkının istisnalarından biri değildir?",
+    "o": [
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, yargılama görevinin gereğince yerine getirilmesini engelleyecek nitelikteki bilgi veya belgeler",
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, suç işlenmesine yol açacak nitelikteki bilgi veya belgeler",
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, suçların önlenmesi ve soruşturulması ya da suçluların kanunî yollarla yakalanıp kovuşturulmasını tehlikeye düşürecek nitelikteki bilgi veya belgeler",
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, hükümlülerin ceza infaz sürelerinde değişiklik yapılmasını gerektirecek nitelikteki bilgi veya belgeler",
+      "Açıklanması ya da zamanından önce açıklanması hâlinde, hakkında dava açılmış bir kişinin adil yargılanma hakkını ihlal edecek nitelikteki bilgi veya belgeler"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Açıklanması ya da zamanından önce açıklanması hâlinde, hükümlülerin ceza infaz sürelerinde değişiklik yapılmasını gerektirecek nitelikteki bilgi veya belgeler"
+  },
+  {
+    "q": "Hazırlanan belgelerde “Times New Roman” veya “Arial” yazı tipi normal yazı stilinde kullanılır. Harf büyüklüğünün Times New Roman için ... punto, Arial için ... punto olması esastır. Ancak gerekli hâllerde yazı alanında harf büyüklüğü ... puntoya, iletişim bilgileri kısmında ise ... puntoya kadar düşürülebilir. Belge eklerinde farklı yazı tipi ve harf büyüklüğü kullanılabilir. Resmi Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmeliğe göre yukarıda yer verilen boşluklara aşağıdakilerden hangisi sırasıyla getirilmelidir?",
+    "o": [
+      "12 - 10 - 9 - 8",
+      "13 - 12 - 9 - 8",
+      "13 - 11 - 9 - 7",
+      "12 - 11 - 9 - 8",
+      "12 - 11 - 9 - 7"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — 12 - 11 - 9 - 8"
+  },
+  {
+    "q": "I. Solda belgeyi gönderen idarenin adresi\nII. Solda faks numarası\nIII. Solda belgeyi gönderenin ad soyadı\nIV. Solda KEP adresi\nV. Solda İnternet adresi\nYukarıda seçeneklerde verilenlerden hangisi/hangileri resmi belgelerin “İletişim” kısmında yer alır?",
+    "o": [
+      "I ve II",
+      "IV ve III",
+      "I, III ve V",
+      "I, II, IV ve V",
+      "I, II, III ve IV"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — I, II, IV ve V"
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliğine göre sözlü sınav hakkında aşağıda verilen hükümlerden hangisi yanlıştır?",
+    "o": [
+      "Sözlü sınava katılmaya hak kazanan adayların listesi, yazılı sınav sonuçlarının kesinleşmesinden itibaren beş iş günü içinde en yüksek puan alan adaydan başlamak üzere Bakanlık internet sitesinde ilan edilir.",
+      "Yazılı sınavda en yüksek puan alan adaydan başlamak üzere ilan edilen kadro sayısının beş katına kadar aday sözlü sınava alınır.",
+      "Son adayla aynı puana sahip olan personelin tamamı sözlü sınava alınır.",
+      "Yüz üzerinden en az yetmiş puan alanlar sözlü sınavda başarılı sayılır.",
+      "Sözlü sınavın otuz iş günü içinde tamamlanması esastır."
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Sözlü sınavın otuz iş günü içinde tamamlanması esastır."
+  },
+  {
+    "q": "Tarım ve Orman Bakanlığı Personeli Görevde Yükselme ve Unvan Değişikliği Yönetmeliğine göre, aşağıdaki seçeneklerden hangisi Kütüphaneci kadrosuna atanabilmek için gereken şartlardan biridir?",
+    "o": [
+      "En az lise veya dengi okul mezunu olmak",
+      "En az iki yıllık yüksekokul mezunu olmak",
+      "Merkez teşkilatı kadrolarında en az bir yıl çalışmış olmak",
+      "Fakülte veya dört yıllık yüksekokulların dokümantasyon ve enformasyon, kütüphanecilik veya bilgi ve belge yönetimi bölümlerinden mezun olmak",
+      "Fakülte veya dört yıllık yüksekokul mezunu olmak"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Fakülte veya dört yıllık yüksekokulların dokümantasyon ve enformasyon, kütüphanecilik veya bilgi ve belge yönetimi bölümlerinden mezun olmak"
+  },
+  {
+    "q": "Aşağıdaki kavramlardan hangisi milliyetçilik ilkesinin temel unsurlarından biri değildir?",
+    "o": [
+      "Ulusal bağımsızlık",
+      "Din birliği",
+      "Vatan sevgisi",
+      "Ortak geçmiş",
+      "Irkçı olmama"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Din birliği"
+  },
+  {
+    "q": "Milli Mücadele sırasında gerçekleşen Osmanlı Mebusan Meclisi’nin kapanması üzerine Ankara’da TBMM’nin açılması, Sakarya Savaşı öncesinde Tekalif-i Milliye Emirleri’nin yayımlanması ve TBMM tarafından saltanatın kaldırılması gibi gelişmelerin; I. ulusal egemenlik, II. halkçılık, III. milliyetçilik ilkelerinden hangileriyle ilgili olduğu savunulabilir?",
+    "o": [
+      "Yalnız I",
+      "Yalnız II",
+      "Yalnız III",
+      "II ve III",
+      "I, II ve III"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — I, II ve III"
+  },
+  {
+    "q": "Bitkisel protein kaynakları yem formülasyonunda nasıl kullanılmalıdır?",
+    "o": [
+      "Tek başına ana protein kaynağı olarak",
+      "Balık ununun tamamen yerine",
+      "Destekleyici unsur olarak",
+      "Sadece yavru balıklarda",
+      "Sadece enerji kaynağı olarak"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Destekleyici unsur olarak"
+  },
+  {
+    "q": "Hayvansal yan ürünlerin kullanımında dikkat edilmesi gereken temel husus aşağıdakilerden hangisidir?",
+    "o": [
+      "Enerji içeriği",
+      "Protein oranı",
+      "Kalite ve güvenlik",
+      "Renk",
+      "Nem oranı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Kalite ve güvenlik"
+  },
+  {
+    "q": "Balıklarda hangi vitamin eksikliği kas dejenerasyonuna yol açar?",
+    "o": [
+      "C vitamini",
+      "E vitamini",
+      "A vitamini",
+      "D vitamini",
+      "K vitamini"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — E vitamini"
+  },
+  {
+    "q": "Balıkların soğukkanlı (ektotermik) canlılar olması aşağıdakilerden hangisine doğrudan neden olur?",
+    "o": [
+      "Enerji gereksinimlerinin kara hayvanlarına göre daha yüksek olmasına neden olur.",
+      "Enerji gereksinimlerinin çevre sıcaklığından bağımsız olmasına neden olur.",
+      "Enerji gereksinimlerinin kara hayvanlarına göre daha düşük olmasına neden olur.",
+      "Besleme hatalarından etkilenmemelerine neden olur.",
+      "Sindirim sistemlerinin tüm türlerde aynı olmasına neden olur."
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Enerji gereksinimlerinin kara hayvanlarına göre daha düşük olmasına neden olur."
+  },
+  {
+    "q": "Aşağıdakilerden hangisi ekstrüde yemlerin avantajlarından biri değildir?",
+    "o": [
+      "Yüksek sindirilebilirlik",
+      "Daha az yem kaybı",
+      "Suda hızlı dağılma",
+      "Kontrollü yemleme imkânı",
+      "Farklı yoğunlukta yem üretimi"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Suda hızlı dağılma"
+  },
+  {
+    "q": "Mantar hastalıkları kapsamında, Saprolegniasis en sık hangi balıklarda görülür?",
+    "o": [
+      "Yüksek bağışıklıklı balıklarda",
+      "Sağlıklı balıklarda",
+      "Genç balıklarda",
+      "Sadece yetişkin balıklarda",
+      "Yaralı veya bağışıklığı zayıflamış balıklarda"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Yaralı veya bağışıklığı zayıflamış balıklarda"
+  },
+  {
+    "q": "Bakteriyel hastalıklar kapsamında, Aeromonas septisemisinde karın boşluğunda sıvı birikimi aşağıdakilerden hangisinin göstergesidir?",
+    "o": [
+      "Solunum bozukluğunun",
+      "Lokal deri enfeksiyonunun",
+      "Sistemik hastalık tablosunun",
+      "Paraziter enfeksiyonun",
+      "Genetik bozukluğun"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Sistemik hastalık tablosunun"
+  },
+  {
+    "q": "Balık sağlığı kavramı aşağıdakilerden hangisini en doğru şekilde ifade eder?",
+    "o": [
+      "Balığın genetik potansiyeline uygun biçimde büyüme, gelişme ve üreme fonksiyonlarını sürdürebilmesi",
+      "Balığın hızlı büyüme göstermesi",
+      "Balığın yalnızca hastalık etkenlerinden arınmış olması",
+      "Balığın yalnızca iyi beslenmesi",
+      "Balığın çevresel koşullardan etkilenmemesi"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Balığın genetik potansiyeline uygun biçimde büyüme, gelişme ve üreme fonksiyonlarını sürdürebilmesi"
+  },
+  {
+    "q": "Balık bağışıklık sistemi anatomisi ile memelilerin bağışıklık sistemi karşılaştırıldığında; hematopoetik hücre üretiminin gerçekleştiği merkezler ve lenfoid doku organizasyonu açısından görülen en temel yapısal farklılık aşağıdakilerden hangisidir?",
+    "o": [
+      "Balıklarda eritrositlerin çekirdeksiz olması, memelilerde ise çekirdekli olması",
+      "Memelilerde bulunan lenf yumruları ve kemik iliğinin balıklarda bulunmaması",
+      "Balıklarda timus bezinin sadece embriyonik dönemde aktif olup erginlikte tamamen kaybolması",
+      "Memelilerin aksine balıklarda spesifik bağışıklık sisteminin hiç gelişmemiş olması",
+      "Balıklarda T ve B lenfositlerin aynı organda üretilip farklılaşmadan dolaşıma katılması"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Memelilerde bulunan lenf yumruları ve kemik iliğinin balıklarda bulunmaması"
+  },
+  {
+    "q": "Su ürünleri ekonomisi kapsamında katma değeri yüksek ürünler su ürünleri sektöründe hangi avantajı sağlar?",
+    "o": [
+      "İhracat potansiyelinin artması ve pazarlama fırsatlarının yükselmesi",
+      "Balık sağlığının iyileşmesi",
+      "İşçilik maliyetinin düşmesi",
+      "Av yasağının kaldırılması",
+      "Sadece lokal satış"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — İhracat potansiyelinin artması ve pazarlama fırsatlarının yükselmesi"
+  },
+  {
+    "q": "I. Yem kalitesi\nII. Stok yoğunluğu\nIII. Hastalıklar\nSu ürünleri üretim ekonomisi kapsamında üretim fonksiyonu yukarıda verilen hangi unsurlardan etkilenir?",
+    "o": [
+      "Yalnız I",
+      "Yalnız II",
+      "Yalnız III",
+      "I ve II",
+      "I, II ve III"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — I, II ve III"
+  },
+  {
+    "q": "Su ürünleri yetiştiriciliği ile ilgili aşağıdakilerden hangisi doğrudur?",
+    "o": [
+      "Yalnızca deniz balıkçılığı olarak yapılır",
+      "Kontrollü ortamlarda balık ve diğer su ürünlerinin üretimini ifade eder",
+      "Sadece doğal stokların avlanmasını kapsar",
+      "Dünya arzının çok az kısmını sağlar",
+      "Sadece iç su kaynakları ile sınırlıdır"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Kontrollü ortamlarda balık ve diğer su ürünlerinin üretimini ifade eder"
+  },
+  {
+    "q": "Ar-Ge yatırımları su ürünleri ekonomisinde hangi amaca hizmet eder?",
+    "o": [
+      "Av miktarını artırmaya",
+      "Kooperatifleri kapatmaya",
+      "Av yasaklarını kaldırmaya",
+      "İthalatı artırmaya",
+      "Verimlilik ve sürdürülebilirliğe"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Verimlilik ve sürdürülebilirliğe"
+  },
+  {
+    "q": "1380 sayılı Su Ürünleri Kanununa göre kaynakların korunması amacıyla, su ürünlerinin yurt dışına çıkarılması ve canlı olarak yurt içine sokulması izne tabidir. Bu maddenin uygulanmasına ilişkin usul, esas ve istisnalar Tarım ve Orman Bakanlığı tarafından çıkarılan hangi mevzuat ile belirlenir?",
+    "o": [
+      "Yönetmelik",
+      "Yönerge",
+      "Genelge",
+      "Tebliğ",
+      "Tüzük"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Yönetmelik"
+  },
+  {
+    "q": "Su ürünleri mevzuatında “stok” kavramının korunmasının temel nedeni aşağıdakilerden hangisidir?",
+    "o": [
+      "İhracat gelirlerini artırmak",
+      "Av araçlarının kullanımını serbestleştirmek",
+      "Piyasa fiyatlarını dengelemek",
+      "Üretim maliyetlerini düşürmek",
+      "Türlerin biyolojik devamlılığını sağlamak"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Türlerin biyolojik devamlılığını sağlamak"
+  },
+  {
+    "q": "Su Ürünleri Yetiştiriciliği Yönetmeliğine göre su ürünleri yetiştiricilik tesisi kurmak isteyen ve ön izin alan müteşebbisler, tesise ilişkin projelerini kime onaylatmak zorundadırlar?",
+    "o": [
+      "Tarım ve Orman Bakanlığı merkez teşkilatı ve/veya İl Müdürlüğüne",
+      "Çevre, Şehircilik ve İklim Değişikliği Bakanlığına",
+      "Valilik ve kaymakamlıklara",
+      "Üniversitelerin ilgili fakültelerine",
+      "Yetiştirici birliklerine"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — Tarım ve Orman Bakanlığı merkez teşkilatı ve/veya İl Müdürlüğüne"
+  },
+  {
+    "q": "I. 2872 sayılı Çevre Kanunu\nII. 1 sayılı Cumhurbaşkanlığı Teşkilatı Hakkında Cumhurbaşkanlığı Kararnamesi\nIII. 5442 sayılı İl İdaresi Kanunu\nSu Kirliliği Kontrolü Yönetmeliği yukarıda verilen mevzuat ya da mevzuatlardan hangisi ya da hangilerine dayanılarak hazırlanmıştır?",
+    "o": [
+      "Yalnız I",
+      "Yalnız II",
+      "Yalnız III",
+      "I ve II",
+      "I, II ve III"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — I ve II"
+  },
+  {
+    "q": "I. Ruhsat tezkeresi almak üzere müracaat eden gerçek kişilerin; Türk vatandaşı olmaları, 18 yaşını bitirmiş bulunmaları ve T.C. kimlik numarası yazılı beyanlarını, dalgıç ve balık adamların ise ayrıca dalgıç ve balıkadam belgesi vermeye yetkili kuruluşlardan aldıkları belgelerini ibraz etmeleri gerekmektedir.\nII. Gemiler için verilen Ruhsat Tezkeresine ait ruhsat numarasının, plaka olarak görülebilecek bir şekilde gemiye yazılması zorunludur. Bu plakanın şekil ve özellikleri Bakanlıkça belirlenir.\nIII. Ortaklarının tamamı Türk vatandaşı olmayan tüzel kişiler Ruhsat Tezkeresi alamazlar. Ancak, Yabancı Sermaye Mevzuatına uygun olarak kurulmuş tüzel kişiliklere, projeleri ve teknik yeterlilikleri Bakanlıkça onaylanmak kaydı ile Ruhsat Tezkeresi verilebilir.\nSu Ürünleri Yönetmeliğine göre ruhsat tezkeresi alma şartları kapsamında yukarıda verilen hükümlerden hangisi ya da hangileri doğrudur?",
+    "o": [
+      "I, II ve III",
+      "II ve III",
+      "I ve II",
+      "Yalnız I",
+      "Yalnız III"
+    ],
+    "c": 0,
+    "e": "Doğru cevap: A — I, II ve III"
+  },
+  {
+    "q": "Mikrobiyolojik kalite kontrol açısından toplam mezofilik bakteri sayımı hangi amaçla yapılır?",
+    "o": [
+      "Yağ içeriğini belirlemek",
+      "Mikrobiyal yükü saptamak",
+      "Vitamin kaybını ölçmek",
+      "Duyusal kaliteyi değerlendirmek",
+      "Fiziksel hasarı tespit etmek"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Mikrobiyal yükü saptamak"
+  },
+  {
+    "q": "Su ürünlerinin diğer birçok gıdaya göre daha kısa sürede bozulmasının temel nedeni aşağıdakilerden hangisidir?",
+    "o": [
+      "Lif içeriklerinin yüksek olması",
+      "Düşük protein içeriğine sahip olmaları",
+      "Avlanma sürecinin uzun sürmesi",
+      "Tüketimlerinin sınırlı olması",
+      "Yüksek besin değeri ve hassas biyolojik yapıları"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Yüksek besin değeri ve hassas biyolojik yapıları"
+  },
+  {
+    "q": "Su ürünlerinde hijyen uygulamalarının yalnızca tek bir aşamada değil, tüm süreç boyunca uygulanması aşağıdakilerden hangisini ifade eder?",
+    "o": [
+      "Bölgesel hijyen yaklaşımını",
+      "Kısmi kalite kontrol sistemini",
+      "Bütüncül hijyen sistemini",
+      "Son ürün odaklı denetimi",
+      "Tüketici denetimini"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Bütüncül hijyen sistemini"
+  },
+  {
+    "q": "Su ürünlerinin pH değerinin nötr olması aşağıdakilerden hangisine yol açar?",
+    "o": [
+      "Asidik ortam oluşmasına",
+      "Mikroorganizma gelişiminin baskılanmasına",
+      "Kimyasal bulaşmanın engellenmesine",
+      "Fiziksel bozulmanın gecikmesine",
+      "Üreme için elverişli ortam oluşmasına"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Üreme için elverişli ortam oluşmasına"
+  },
+  {
+    "q": "Su kirliliği türleri konusu kapsamında, askıda katı maddeler ve bulanıklık hangi kirlilik türüyle ilişkilidir?",
+    "o": [
+      "Kimyasal kirlilik",
+      "Biyolojik kirlilik",
+      "Termal kirlilik",
+      "Fiziksel kirlilik",
+      "Radyoaktif kirlilik"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — Fiziksel kirlilik"
+  },
+  {
+    "q": "Su kalitesi parametreleri kapsamında, BOD değerinin yüksek olması aşağıdakilerden hangisini gösterir?",
+    "o": [
+      "Su sıcaklığının düşük olduğunu",
+      "Kimyasal kirliliğin olmadığını",
+      "Organik madde yükünün fazla olduğunu",
+      "Tuzluluğun arttığını",
+      "Radyoaktif kirlilik bulunduğunu"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Organik madde yükünün fazla olduğunu"
+  },
+  {
+    "q": "Kimyasal kirlilik türleri kapsamında, petrol türevlerinin sucul ortamlardaki en belirgin etkisi aşağıdakilerden hangisidir?",
+    "o": [
+      "Suyun buharlaşmasını hızlandırması",
+      "Oksijen transferini engellemesi",
+      "Tuzluluğu azaltması",
+      "Alg üretimini artırması",
+      "Mineral dengesini sağlaması"
+    ],
+    "c": 1,
+    "e": "Doğru cevap: B — Oksijen transferini engellemesi"
+  },
+  {
+    "q": "Türkiye’de su kirliliği yönetimi kapsamında, ulusal uygulamaların temel dayanağı aşağıdakilerden hangisidir?",
+    "o": [
+      "Yerel inisiyatifler",
+      "Gönüllü çevre projeleri",
+      "Sadece belediye kararları",
+      "Özel sektör talepleri",
+      "Su Kirliliği Kontrolü Yönetmeliği"
+    ],
+    "c": 4,
+    "e": "Doğru cevap: E — Su Kirliliği Kontrolü Yönetmeliği"
+  },
+  {
+    "q": "Su kalitesinin önemi konusu ile ilgili olarak, aşağıdakilerden hangisi doğrudan su kalitesinin korunmasıyla sağlanır?",
+    "o": [
+      "Enerji tüketiminin azaltılması",
+      "Deniz taşımacılığının gelişmesi",
+      "Maden üretiminin artması",
+      "İnsan sağlığının korunması",
+      "İklim değişikliğinin tamamen durdurulması"
+    ],
+    "c": 3,
+    "e": "Doğru cevap: D — İnsan sağlığının korunması"
+  },
+  {
+    "q": "Endüstriyel kaynaklı su kirliliği kapsamında, aşağıdakilerden hangisi bu tür atık suların ayırt edici bir özelliğidir?",
+    "o": [
+      "Düşük toksisite",
+      "Sabit bileşime sahip olmaları",
+      "Yüksek toksik ve kimyasal içerik",
+      "Yalnızca biyolojik kirleticiler içermeleri",
+      "Doğal arıtmayla kolayca giderilmeleri"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Yüksek toksik ve kimyasal içerik"
+  },
+  {
+    "q": "Yayılı kirlilik kapsamında, kontrolü zor olan kirlilik türü aşağıdakilerden hangisidir?",
+    "o": [
+      "Endüstriyel atıksu",
+      "Evsel atıksu",
+      "Tarımsal yüzey akışı",
+      "Arıtma tesisi çıkışı",
+      "Fabrika deşarjı"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Tarımsal yüzey akışı"
+  },
+  {
+    "q": "Evsel atık sular kapsamında yapılan değerlendirmelere göre, bu atıkların temel özelliği aşağıdakilerden hangisidir?",
+    "o": [
+      "Yüksek radyoaktivite içermeleri",
+      "Düşük organik madde içermeleri",
+      "Yüksek organik madde ve patojen yükü taşımaları",
+      "Sadece inorganik kirleticilerden oluşmaları",
+      "Kimyasal olarak inert olmaları"
+    ],
+    "c": 2,
+    "e": "Doğru cevap: C — Yüksek organik madde ve patojen yükü taşımaları"
+  }
+];
+
+  document.getElementById("mainTitle").textContent = `${BASE_SUBJECT} Deneme Sınavı`;
+  document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+  document.getElementById("sourceTag").textContent = SOURCE_TEXT;
+  document.title = `${BASE_SUBJECT} Deneme Sınavı`;
+
+  if (performance.navigation.type === performance.navigation.TYPE_RELOAD || !sessionStorage.getItem("session_active")) {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+    });
+    sessionStorage.setItem("session_active", "true");
+  }
+
+  let currentQuestions = [];
+  let currentIndex = 0;
+  let solvedIndex = -1;
+  let userAnswers = {};
+  let currentSetKey = "";
+  let stats = { correct: 0, wrong: 0 };
+  let wrongQuestionsMode = false;
+
+  function storagePrefix() {
+    return "exam_" + CURRENT_SUBJECT.replace(/\s+/g, "_") + "_";
+  }
+
+  function setStateKey(index) {
+    return storagePrefix() + "state_set_" + index;
+  }
+
+  function wrongQuestionsKey() {
+    return storagePrefix() + "wrong_questions_pool";
+  }
+
+  function getWrongQuestionsPool() {
+    return JSON.parse(localStorage.getItem(wrongQuestionsKey()) || "[]");
+  }
+
+  function saveWrongQuestionsPool(pool) {
+    localStorage.setItem(wrongQuestionsKey(), JSON.stringify(pool));
+  }
+
+  function addWrongQuestionToPool(question) {
+    const pool = getWrongQuestionsPool();
+
+    const exists = pool.some(item =>
+      item.q === question.q &&
+      JSON.stringify(item.o) === JSON.stringify(question.o)
+    );
+
+    if (!exists) {
+      pool.push({
+        q: question.q,
+        o: [...question.o],
+        c: question.c,
+        e: question.e || ""
+      });
+      saveWrongQuestionsPool(pool);
+    }
+  }
+
+  function normalizeQuestion(q, originalIndex) {
+    return {
+      id: q.id || ("q_" + originalIndex + "_" + Math.random().toString(36).slice(2, 8)),
+      originalNo: originalIndex + 1,
+      q: q.q,
+      o: [...q.o],
+      c: q.c,
+      e: q.e || "",
+      isRetry: q.isRetry || false,
+      retryFrom: q.retryFrom || null,
+      retryCount: q.retryCount || 0,
+      answeredCorrectly: q.answeredCorrectly || false
+    };
+  }
+
+  function initMenu() {
+    const menuGrid = document.getElementById("menuGrid");
+    menuGrid.innerHTML = "";
+
+    const totalSets = Math.ceil(questions.length / QUESTIONS_PER_SET);
+
+    let setsPerButton = 1;
+    let buttonCount = totalSets;
+
+    if (buttonCount > 10) {
+      setsPerButton = 2;
+      buttonCount = Math.ceil(totalSets / setsPerButton);
+    }
+
+    buttonCount = Math.min(buttonCount, 10);
+
+    for (let i = 0; i < buttonCount; i++) {
+      const startSetNo = i * setsPerButton + 1;
+      const endSetNo = Math.min(startSetNo + setsPerButton - 1, totalSets);
+
+      const start = (startSetNo - 1) * QUESTIONS_PER_SET;
+      const end = Math.min(endSetNo * QUESTIONS_PER_SET, questions.length);
+
+      if (start >= questions.length) continue;
+
+      const key = setStateKey(i);
+
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      const solved = saved ? Object.keys(saved.userAnswers || {}).length : 0;
+      const correct = saved?.stats?.correct || 0;
+      const wrong = saved?.stats?.wrong || 0;
+
+      const totalCurrent = saved?.currentQuestions?.length || (end - start);
+      const isCompleted = saved ? (solved >= totalCurrent && totalCurrent > 0) : false;
+
+      const label = startSetNo === endSetNo
+        ? `Deneme-${startSetNo} (${BASE_SUBJECT})`
+        : `Deneme-${startSetNo}-${endSetNo} (${BASE_SUBJECT})`;
+
+      const btn = document.createElement("button");
+      btn.className = `menu-btn ${isCompleted ? "locked" : ""}`;
+      btn.innerHTML = `
+        <strong>${label}</strong><br>
+        <small>${end - start} Soru | Çözülen ${solved} (Doğru ${correct} Yanlış ${wrong})</small>
+      `;
+
+      if (!isCompleted) {
+        btn.onclick = () => startSet(i, key, start, end);
+      }
+
+      menuGrid.appendChild(btn);
+    }
+
+    const wrongPool = getWrongQuestionsPool();
+
+    if (wrongPool.length > 0) {
+      const wrongBtn = document.createElement("button");
+      wrongBtn.className = "wrong-menu-btn";
+      wrongBtn.innerHTML = `
+        <strong>Yanlış Yapılan Sorular</strong><br>
+        <small>${wrongPool.length} Soru | Yeniden çöz</small>
+      `;
+      wrongBtn.onclick = openWrongQuestions;
+      menuGrid.appendChild(wrongBtn);
+    }
+  }
+
+  function openWrongQuestions() {
+    const pool = getWrongQuestionsPool();
+    if (!pool.length) return;
+
+    wrongQuestionsMode = true;
+    currentSetKey = storagePrefix() + "wrong_questions_state";
+
+    const saved = JSON.parse(localStorage.getItem(currentSetKey) || "null");
+
+    if (saved) {
+      currentQuestions = saved.currentQuestions;
+      currentIndex = saved.currentIndex;
+      solvedIndex = saved.solvedIndex;
+      userAnswers = saved.userAnswers || {};
+      stats = saved.stats || { correct: 0, wrong: 0 };
+    } else {
+      currentQuestions = pool.map((q, i) => ({
+        id: "wrong_" + i + "_" + Math.random().toString(36).slice(2, 8),
+        originalNo: i + 1,
+        q: q.q,
+        o: [...q.o],
+        c: q.c,
+        e: q.e || "",
+        isRetry: false,
+        retryFrom: null,
+        retryCount: 0,
+        answeredCorrectly: false
+      }));
+
+      currentIndex = 0;
+      solvedIndex = -1;
+      userAnswers = {};
+      stats = { correct: 0, wrong: 0 };
+      saveState();
+    }
+
+    document.getElementById("menuContainer").style.display = "none";
+    document.getElementById("quizContainer").style.display = "block";
+    document.getElementById("headerSubject").textContent = "Yanlış Yapılan Sorular";
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function startSet(idx, key, start, end) {
+    wrongQuestionsMode = false;
+    currentSetKey = key;
+
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+
+    if (saved) {
+      currentQuestions = saved.currentQuestions;
+      currentIndex = saved.currentIndex;
+      solvedIndex = saved.solvedIndex;
+      userAnswers = saved.userAnswers || {};
+      stats = saved.stats || { correct: 0, wrong: 0 };
+    } else {
+      currentQuestions = questions.slice(start, end).map((q, i) => normalizeQuestion(q, start + i));
+      currentIndex = 0;
+      solvedIndex = -1;
+      userAnswers = {};
+      stats = { correct: 0, wrong: 0 };
+      saveState();
+    }
+
+    document.getElementById("menuContainer").style.display = "none";
+    document.getElementById("quizContainer").style.display = "block";
+    document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function getQuestionTitle(q) {
+    const cleanQ = String(q.q || "").replace(/^\s*Soru-\d+\s*:\s*/i, "");
+    return `Soru-${q.originalNo} : ${cleanQ}`;
+  }
+
+  function loadQuestion() {
+    const q = currentQuestions[currentIndex];
+    const progress = ((currentIndex + 1) / currentQuestions.length) * 100;
+
+    document.getElementById("progressBar").style.width = progress + "%";
+    document.getElementById("footerLeft").textContent = `Kalan: ${Math.max(currentQuestions.length - (currentIndex + 1), 0)}`;
+    document.getElementById("footerRight").textContent = `${currentIndex + 1} / ${currentQuestions.length}`;
+    document.getElementById("questionText").textContent = getQuestionTitle(q);
+
+    const retryBadge = document.getElementById("retryBadge");
+    retryBadge.style.display = q.isRetry ? "block" : "none";
+
+    const optArea = document.getElementById("optionsArea");
+    const expArea = document.getElementById("explanationArea");
+    optArea.innerHTML = "";
+    expArea.style.display = "none";
+    expArea.innerHTML = "";
+
+    const letters = ["A", "B", "C", "D", "E"];
+
+    q.o.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerHTML = `<strong>${letters[idx]})</strong> ${opt}`;
+
+      if (currentIndex <= solvedIndex) {
+        btn.disabled = true;
+        const userChoice = userAnswers[currentIndex];
+
+        if (idx === userChoice) {
+          if (userChoice === q.c) {
+            btn.classList.add("correct");
+            btn.innerHTML += ` <span class="tick show">✔</span>`;
+          } else {
+            btn.classList.add("wrong");
+          }
+        }
+
+        if (wrongQuestionsMode) {
+          if (idx === q.c) {
+            btn.classList.add("correct");
+            btn.innerHTML += ` <span class="tick show">✔</span>`;
+          }
+          expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+          expArea.style.display = "block";
+        } else {
+          if (userChoice === q.c) {
+            expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+            expArea.style.display = "block";
+          } else if (q.isRetry) {
+            if (idx === q.c) {
+              btn.classList.add("correct");
+              btn.innerHTML += ` <span class="tick show">✔</span>`;
+            }
+            expArea.innerHTML = `<strong>Açıklama:</strong> ${String(q.e || "").replace(/^\s*Açıklama\s*:\s*/i, "")}`;
+            expArea.style.display = "block";
+          }
+        }
+      } else {
+        btn.onclick = () => selectOption(idx);
+      }
+
+      optArea.appendChild(btn);
+    });
+
+    document.getElementById("prevBtn").style.visibility = currentIndex > 0 ? "visible" : "hidden";
+    document.getElementById("nextBtn").style.visibility = currentIndex <= solvedIndex ? "visible" : "hidden";
+  }
+
+  function selectOption(idx) {
+    const q = currentQuestions[currentIndex];
+    const isCorrect = idx === q.c;
+
+    userAnswers[currentIndex] = idx;
+    solvedIndex = Math.max(solvedIndex, currentIndex);
+
+    if (isCorrect) {
+      stats.correct++;
+      q.answeredCorrectly = true;
+    } else {
+      stats.wrong++;
+
+      if (wrongQuestionsMode) {
+        // Yanlış Yapılan Sorular modunda soru yeniden eklenmez.
+      } else {
+        addWrongQuestionToPool(q);
+
+        if (!q.isRetry) {
+          const retryQuestion = {
+            ...q,
+            isRetry: true,
+            retryFrom: q.originalNo,
+            retryCount: 1
+          };
+
+          const insertIndex = Math.min(currentIndex + 5, currentQuestions.length);
+          currentQuestions.splice(insertIndex, 0, retryQuestion);
+        }
+      }
+    }
+
+    saveState();
+    loadQuestion();
+  }
+
+  function saveState() {
+    localStorage.setItem(currentSetKey, JSON.stringify({
+      currentQuestions,
+      currentIndex,
+      solvedIndex,
+      userAnswers,
+      stats
+    }));
+  }
+
+  function goForward() {
+    if (currentIndex < solvedIndex) {
+      currentIndex = solvedIndex + 1;
+    } else if (currentIndex < currentQuestions.length - 1) {
+      currentIndex++;
+    } else {
+      return showMenu();
+    }
+
+    saveState();
+    loadQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  function goBack() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      saveState();
+      loadQuestion();
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function showMenu() {
+    wrongQuestionsMode = false;
+    document.getElementById("headerSubject").textContent = BASE_SUBJECT;
+    document.getElementById("quizContainer").style.display = "none";
+    document.getElementById("menuContainer").style.display = "block";
+    initMenu();
+    window.scrollTo(0, 0);
+  }
+
+  function clearAllStatistics() {
+    if (confirm("Tüm veriler sıfırlansın mı?")) {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+      });
+      initMenu();
+    }
+  }
+
+  function resetCurrentSet() {
+    if (confirm("Bu deneme sıfırlansın mı?")) {
+      localStorage.removeItem(currentSetKey);
+      showMenu();
+    }
+  }
+
+  initMenu();
+</script>
+
+<script>
+function shuffleAllQuestions() {
+  if (!confirm("Tüm sorular ve şıkları karıştırılsın mı?")) return;
+
+  questions.forEach(q => {
+    const correct = q.o[q.c];
+    for (let i = q.o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [q.o[i], q.o[j]] = [q.o[j], q.o[i]];
+    }
+    q.c = q.o.findIndex(x => x === correct);
+  });
+
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [questions[i], questions[j]] = [questions[j], questions[i]];
+  }
+
+  if (typeof storagePrefix === "function") {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(storagePrefix())) localStorage.removeItem(k);
+    });
+  }
+
+  alert("Sorular karıştırıldı!");
+  if (typeof initMenu === "function") initMenu();
+}
+
+function printExam() {
+  const examTitle = (document.getElementById('mainTitle')?.textContent || document.title || 'Sınav').trim();
+  let html = '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>GYS Deneme Sınavları</title><style>' +
+    '@page { size: A4; margin: 14mm; }' +
+    'body { font-family: Arial, sans-serif; color:#000; line-height:1.45; font-size:12pt; }' +
+    'h1 { text-align:center; font-size:18pt; margin:0 0 8mm; }' +
+    '.meta { margin-bottom:8mm; font-size:11pt; }' +
+    '.meta div { margin: 3mm 0; }' +
+    '.question { margin-bottom:6mm; page-break-inside: avoid; }' +
+    '.qtext { font-weight:bold; white-space: pre-line; }' +
+    '.options { margin-top:2mm; margin-left:6mm; }' +
+    '.options div { margin:1.4mm 0; white-space: pre-line; }' +
+    '.answer-key { page-break-before: always; margin-top: 8mm; }' +
+    '.answer-key h2 { text-align:center; font-size:16pt; margin:0 0 6mm; }' +
+    '.answer-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap: 3mm 8mm; font-size:11pt; }' +
+    '.answer-item { padding:2mm 0; border-bottom:1px solid #ccc; }' +
+    '</style></head><body>' +
+    '<h1>' + examTitle + '</h1>' +
+    '<div class="meta"><div>Adı Soyadı: _________________________________</div><div>Tarih: ____ / ____ / ________</div><div>İmza: _________________________________</div></div>';
+
+  questions.forEach((q, i) => {
+    const labels = ['A', 'B', 'C', 'D', 'E'];
+    html += '<div class="question"><div class="qtext">Soru-' + (i + 1) + ': ' + q.q + '</div><div class="options">';
+    q.o.forEach((opt, idx) => {
+      html += '<div>' + labels[idx] + ') ' + opt + '</div>';
+    });
+    html += '</div></div>';
+  });
+
+  html += '<div class="answer-key"><h2>Cevap Anahtarı</h2><div class="answer-grid">';
+  questions.forEach((q, i) => {
+    const labels = ['A', 'B', 'C', 'D', 'E'];
+    const correct = labels[q.c] || '';
+    html += '<div class="answer-item">' + (i + 1) + '. Soru: ' + correct + '</div>';
+  });
+  html += '</div></div></body></html>';
+
+  const w = window.open('', '_blank', 'width=900,height=700');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 250);
+}
+
+</script>
+
+
+<button onclick="printExam()" id="printExamBtn" style="position:fixed;top:10px;right:10px;z-index:10000;background:#111;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:bold;">🖨 Yazdır</button>
+</body>
+</html>
